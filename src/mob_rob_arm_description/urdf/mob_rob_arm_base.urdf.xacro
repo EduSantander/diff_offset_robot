@@ -5,27 +5,33 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="mob_rob_arm_description">
 
   <!-- ===== Parametros ajustables (fix_export.py) ===== -->
-  <xacro:property name="column_effort" value="2000"/>   <!-- N: UR10 + carga + columna -->
-  <xacro:property name="column_velocity" value="0.1"/>  <!-- m/s -->
+  <xacro:property name="column_effort" value="2000"/>
+  <xacro:property name="column_velocity" value="0.1"/>
   <xacro:property name="column_damping" value="200"/>
   <xacro:property name="column_friction" value="5"/>
   <xacro:property name="turret_damping" value="20"/>
   <xacro:property name="turret_friction" value="1"/>
+  <!-- Rueda loca -->
+  <xacro:property name="caster_swivel_damping" value="0.5"/>
+  <xacro:property name="caster_swivel_friction" value="0.05"/>
+  <xacro:property name="caster_wheel_damping" value="0.02"/>
+  <xacro:property name="caster_wheel_radius" value="0.025"/>   <!-- TODO: radio real de la rueda loca (CAD) -->
+  <xacro:property name="caster_wheel_width" value="0.04"/>     <!-- TODO: ancho real -->
   <link
     name="base_link">
     <inertial>
       <origin
-        xyz="0.055562 -1.5661E-05 0.00027542"
+        xyz="0.0546994500483617 -1.57227510864111E-05 0.0010238850795341"
         rpy="0 0 0" />
       <mass
-        value="98.477" />
+        value="98.0874259021881" />
       <inertia
-        ixx="2.693"
-        ixy="0.00039267"
-        ixz="0.038014"
-        iyy="4.3528"
-        iyz="-4.2475E-07"
-        izz="5.312" />
+        ixx="2.67847374952478"
+        ixy="0.000394044239855577"
+        ixz="0.0215117595542341"
+        iyy="4.3189092532268"
+        iyz="-1.61300193295163E-06"
+        izz="5.29233262114627" />
     </inertial>
     <visual>
       <origin
@@ -38,7 +44,7 @@
       <material
         name="">
         <color
-          rgba="0.89412 0.89412 0.89412 1" />
+          rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
       </material>
     </visual>
     <collision>
@@ -55,17 +61,17 @@
     name="left_wheel_link">
     <inertial>
       <origin
-        xyz="-4.4409E-16 6.6613E-16 -0.0054315"
+        xyz="-4.44089209850063E-16 6.66133814775094E-16 -0.00543154613466323"
         rpy="0 0 0" />
       <mass
-        value="11.612" />
+        value="11.6122913045992" />
       <inertia
-        ixx="0.095176"
-        ixy="-4.9444E-19"
-        ixz="7.2943E-18"
-        iyy="0.095176"
-        iyz="6.8031E-18"
-        izz="0.13992" />
+        ixx="0.0951760332300596"
+        ixy="-4.89594925564035E-19"
+        ixz="7.29618321979643E-18"
+        iyy="0.0951760332300596"
+        iyz="6.90632723007464E-18"
+        izz="0.139915756632004" />
     </inertial>
     <visual>
       <origin
@@ -78,7 +84,7 @@
       <material
         name="">
         <color
-          rgba="0.89412 0.89412 0.89412 1" />
+          rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
       </material>
     </visual>
     <collision>
@@ -111,17 +117,17 @@
     name="right_wheel_link">
     <inertial>
       <origin
-        xyz="0 0 0.0054315"
+        xyz="0 0 0.00543154613466323"
         rpy="0 0 0" />
       <mass
-        value="11.612" />
+        value="11.6122913045992" />
       <inertia
-        ixx="0.095176"
-        ixy="-1.067E-34"
-        ixz="7.5214E-18"
-        iyy="0.095176"
-        iyz="-1.6351E-18"
-        izz="0.13992" />
+        ixx="0.0951760332300595"
+        ixy="-1.06695565578832E-34"
+        ixz="7.52136145308893E-18"
+        iyy="0.0951760332300596"
+        iyz="-1.6351292638515E-18"
+        izz="0.139915756632004" />
     </inertial>
     <visual>
       <origin
@@ -134,7 +140,7 @@
       <material
         name="">
         <color
-          rgba="0.89412 0.89412 0.89412 1" />
+          rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
       </material>
     </visual>
     <collision>
@@ -167,17 +173,17 @@
     name="top_base_link">
     <inertial>
       <origin
-        xyz="0.026759 -2.2204E-16 0.33155"
+        xyz="0.0267789518130153 -4.44089209850063E-16 0.332174818605433"
         rpy="0 0 0" />
       <mass
-        value="212.5" />
+        value="212.341397304117" />
       <inertia
-        ixx="31.893"
-        ixy="-6.156E-15"
-        ixz="-0.12955"
-        iyy="43.673"
-        iyz="1.1526E-14"
-        izz="42.663" />
+        ixx="31.7622177325881"
+        ixy="-4.83623142786306E-15"
+        ixz="-0.125980565886437"
+        iyy="43.5246330600459"
+        iyz="6.75079093777393E-15"
+        izz="42.6039789440982" />
     </inertial>
     <visual>
       <origin
@@ -190,7 +196,7 @@
       <material
         name="">
         <color
-          rgba="0.89412 0.89412 0.89412 1" />
+          rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
       </material>
     </visual>
     <collision>
@@ -224,17 +230,17 @@
     name="column_link">
     <inertial>
       <origin
-        xyz="-8.4124E-07 -1.128E-05 0.46858"
+        xyz="-8.41235619830627E-07 -1.12798043505613E-05 0.468577072938581"
         rpy="0 0 0" />
       <mass
-        value="11.781" />
+        value="11.7806049581018" />
       <inertia
-        ixx="0.87314"
-        ixy="-7.0005E-07"
-        ixz="4.4594E-06"
-        iyy="0.87313"
-        iyz="5.9794E-05"
-        izz="0.024015" />
+        ixx="0.873140903468552"
+        ixy="-7.00045643749155E-07"
+        ixz="4.45935074225015E-06"
+        iyy="0.873131569034866"
+        iyz="5.97937160330154E-05"
+        izz="0.0240150864460883" />
     </inertial>
     <visual>
       <origin
@@ -247,7 +253,7 @@
       <material
         name="">
         <color
-          rgba="0.89412 0.89412 0.89412 1" />
+          rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
       </material>
     </visual>
     <collision>
@@ -283,17 +289,17 @@
     name="basea_link">
     <inertial>
       <origin
-        xyz="-4.8798E-06 -0.00015943 0.018435"
+        xyz="-4.87982152397315E-06 -0.000159432085161004 0.0184354408107925"
         rpy="0 0 0" />
       <mass
-        value="0.70632" />
+        value="0.706324319775089" />
       <inertia
-        ixx="0.0011555"
-        ixy="-6.7422E-07"
-        ixz="9.3378E-08"
-        iyy="0.0011459"
-        iyz="1.9314E-07"
-        izz="0.002129" />
+        ixx="0.00115552942105164"
+        ixy="-6.74215436743924E-07"
+        ixz="9.33778080191271E-08"
+        iyy="0.00114589210591483"
+        iyz="1.93135008478823E-07"
+        izz="0.00212897019265573" />
     </inertial>
     <visual>
       <origin
@@ -306,7 +312,7 @@
       <material
         name="">
         <color
-          rgba="0.89412 0.89412 0.89412 1" />
+          rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
       </material>
     </visual>
     <collision>
@@ -329,5 +335,101 @@
       link="column_link" />
     <child
       link="basea_link" />
+  </joint>
+  <link
+    name="body_wheel_link">
+    <inertial>
+      <origin
+        xyz="0.0030811 1.7506E-05 0.02536"
+        rpy="0 0 0" />
+      <mass value="0.6" />
+      <inertia
+        ixx="0.000360639"
+        ixy="5.12636e-07"
+        ixz="-2.32772e-05"
+        iyy="0.000270409"
+        iyz="-1.32255e-07"
+        izz="0.000382431" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://mob_rob_arm_description/meshes/body_wheel_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.89412 0.89412 0.89412 1" />
+      </material>
+    </visual>
+  </link>
+  <joint
+    name="body_wheel_joint"
+    type="continuous">
+    <origin
+      xyz="0.27305 0 -0.16066"
+      rpy="3.1416 0 0" />
+    <parent
+      link="base_link" />
+    <child
+      link="body_wheel_link" />
+    <axis
+      xyz="0 0 1" />
+    <dynamics damping="${caster_swivel_damping}" friction="${caster_swivel_friction}" />
+  </joint>
+  <link
+    name="caster_wheel_link">
+    <inertial>
+      <origin
+        xyz="0 0 -2.2204E-16"
+        rpy="0 0 0" />
+      <mass value="0.4" />
+      <inertia
+        ixx="0.000118332"
+        ixy="-3.59681e-36"
+        ixz="2.03618e-20"
+        iyy="0.000118332"
+        iyz="-2.32234e-37"
+        izz="0.000129998" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://mob_rob_arm_description/meshes/caster_wheel_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.89412 0.89412 0.89412 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="${caster_wheel_radius}" length="${caster_wheel_width}" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="caster_wheel_joint"
+    type="continuous">
+    <origin
+      xyz="0.0099998 5.6816E-05 0.041"
+      rpy="1.5708 0 0.0056816" />
+    <parent
+      link="body_wheel_link" />
+    <child
+      link="caster_wheel_link" />
+    <axis
+      xyz="0 0 1" />
+    <dynamics damping="${caster_wheel_damping}" friction="0.0" />
   </joint>
 </robot>

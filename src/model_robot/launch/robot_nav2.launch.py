@@ -22,6 +22,7 @@ def generate_launch_description():
     slam_params_file = os.path.join(pkg_share, 'config', 'mapper_params_online_sync.yaml')
     world_file = os.path.join(pkg_share, 'worlds', 'room_with_pillars.world')
     nav2_params_file = os.path.join(pkg_share, 'config', 'nav2_params.yaml')
+    geometry_file = os.path.join(pkg_share, 'config', 'geometry.yaml')
 
     # Procesar XACRO
     doc = xacro.process_file(xacro_file)
@@ -105,13 +106,9 @@ def generate_launch_description():
     kinematics_node = Node(
         package='kinematics_controller',
         executable='kinematics_node',
-        parameters=[
-            {'use_sim_time': use_sim_time},
-            {'R': 0.055},
-            {'d1': 0.11225},
-            {'d2': 0.36},
-            {'publish_model_joint_states': False},
-        ],
+        parameters=[geometry_file,
+                    {'use_sim_time': use_sim_time,
+                    'publish_model_joint_states': False}],
         output='screen'
     )
 

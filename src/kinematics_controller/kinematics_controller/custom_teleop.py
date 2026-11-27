@@ -6,11 +6,13 @@ import select
 import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import Twist
+from rclpy.signals import SignalHandlerOptions
 
 # --- CONFIGURACIÓN DE TECLAS ---
 # w/x: Velocidad en X (Adelante/Atrás)
 # a/d: Velocidad en Y (Izquierda/Derecha)
 # q/e: Rotación de la Base Superior (Angular Z)
+# z: Detiene solo la rotacion de la base superior (mantiene su phi)
 # s/ESPACIO: Parada de emergencia
 
 msg = """
@@ -25,6 +27,7 @@ Mover el Chasis:
 w/x : Aumentar/Disminuir velocidad X (Adelante/Atrás)
 a/d : Aumentar/Disminuir velocidad Y (Lateral)
 q/e : Girar Base Superior (Izquierda/Derecha)
+z   : Detener solo la rotacion de la base superior
 
 ESPACIO o 's' : PARADA FORZADA
 
@@ -32,8 +35,9 @@ CTRL-C para salir
 """
 
 # Ajustes de velocidad máximos y pasos de incremento
-MAX_LIN_VEL = 1.0
+MAX_LIN_VEL = 0.5
 MAX_ANG_VEL = 1.0
+MAX_LAT_VEL = 0.15
 LIN_STEP_SIZE = 0.05
 ANG_STEP_SIZE = 0.1
 
@@ -80,9 +84,9 @@ class CustomTeleop(Node):
                 
                 # Eje Y (Izquierda / Derecha - Tu cinemática lo permite)
                 elif key == 'a':
-                    self.target_vy = min(self.target_vy + LIN_STEP_SIZE, MAX_LIN_VEL)
+                    self.target_vy = min(self.target_vy + LIN_STEP_SIZE, MAX_LAT_VEL)
                 elif key == 'd':
-                    self.target_vy = max(self.target_vy - LIN_STEP_SIZE, -MAX_LIN_VEL)
+                    self.target_vy = max(self.target_vy - LIN_STEP_SIZE, -MAX_LAT_VEL)
                 
                 # Eje Z (Rotación de la Base Superior)
                 elif key == 'q':
@@ -90,6 +94,10 @@ class CustomTeleop(Node):
                 elif key == 'e':
                     self.target_ang_z = max(self.target_ang_z - ANG_STEP_SIZE, -MAX_ANG_VEL)
                 
+                # Detener solo la rotacion de la base superior
+                elif key == 'z':
+                    self.target_ang_z = 0.0
+
                 # Parada (Stop)
                 elif key == 's' or key == ' ':
                     self.target_vx = 0.0
@@ -110,21 +118,23 @@ class CustomTeleop(Node):
                 self.publisher_.publish(twist)
                 self.print_state()
 
+        except KeyboardInterrupt:
+            pass
         except Exception as e:
             print(e)
 
         finally:
-            # Al salir, enviar comando de parada para que el robot no se quede moviendo
-            twist = Twist()
-            twist.linear.x = 0.0
-            twist.linear.y = 0.0
-            twist.angular.z = 0.0
-            self.publisher_.publish(twist)
+            # Al salir, enviar la parada (varias veces por si se pierde alguna)
+            stop = Twist()
+            for _ in range(3):
+                try:
+                    self.publisher_.publish(stop)
+                except Exception:
+                    break
             termios.tcsetattr(sys.stdin, termios.TCSADRAIN, self.settings)
 
-
 def main(args=None):
-    rclpy.init(args=args)
+    rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)
     node = CustomTeleop()
     node.run()
     node.destroy_node()

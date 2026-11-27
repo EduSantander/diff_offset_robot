@@ -1,0 +1,432 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This URDF was automatically created by SolidWorks to URDF Exporter! Originally created by Stephen Brawner (brawner@gmail.com) 
+     Commit Version: 1.6.0-4-g7f85cfe  Build Version: 1.6.7995.38578
+     For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
+<robot
+  name="mob_rob_arm_description">
+  <link
+    name="base_link">
+    <inertial>
+      <origin
+        xyz="0.0546994500483617 -1.57227510864111E-05 0.0010238850795341"
+        rpy="0 0 0" />
+      <mass
+        value="98.0874259021881" />
+      <inertia
+        ixx="2.67847374952478"
+        ixy="0.000394044239855577"
+        ixz="0.0215117595542341"
+        iyy="4.3189092532268"
+        iyz="-1.61300193295163E-06"
+        izz="5.29233262114627" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://mob_rob_arm_description/meshes/base_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://mob_rob_arm_description/meshes/base_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <link
+    name="left_wheel_link">
+    <inertial>
+      <origin
+        xyz="-4.44089209850063E-16 6.66133814775094E-16 -0.00543154613466323"
+        rpy="0 0 0" />
+      <mass
+        value="11.6122913045992" />
+      <inertia
+        ixx="0.0951760332300596"
+        ixy="-4.89594925564035E-19"
+        ixz="7.29618321979643E-18"
+        iyy="0.0951760332300596"
+        iyz="6.90632723007464E-18"
+        izz="0.139915756632004" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://mob_rob_arm_description/meshes/left_wheel_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://mob_rob_arm_description/meshes/left_wheel_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="left_wheel_joint"
+    type="continuous">
+    <origin
+      xyz="-0.21209 0.23495 -0.067945"
+      rpy="-1.5708 0 0" />
+    <parent
+      link="base_link" />
+    <child
+      link="left_wheel_link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      effort="1000"
+      velocity="100" />
+  </joint>
+  <link
+    name="right_wheel_link">
+    <inertial>
+      <origin
+        xyz="0 0 0.00543154613466323"
+        rpy="0 0 0" />
+      <mass
+        value="11.6122913045992" />
+      <inertia
+        ixx="0.0951760332300595"
+        ixy="-1.06695565578832E-34"
+        ixz="7.52136145308893E-18"
+        iyy="0.0951760332300596"
+        iyz="-1.6351292638515E-18"
+        izz="0.139915756632004" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://mob_rob_arm_description/meshes/right_wheel_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://mob_rob_arm_description/meshes/right_wheel_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="right_wheel_joint"
+    type="continuous">
+    <origin
+      xyz="-0.21209 -0.23495 -0.067945"
+      rpy="-1.5708 0 0" />
+    <parent
+      link="base_link" />
+    <child
+      link="right_wheel_link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      effort="1000"
+      velocity="100" />
+  </joint>
+  <link
+    name="top_base_link">
+    <inertial>
+      <origin
+        xyz="0.0267789518130153 -4.44089209850063E-16 0.332174818605433"
+        rpy="0 0 0" />
+      <mass
+        value="212.341397304117" />
+      <inertia
+        ixx="31.7622177325881"
+        ixy="-4.83623142786306E-15"
+        ixz="-0.125980565886437"
+        iyy="43.5246330600459"
+        iyz="6.75079093777393E-15"
+        izz="42.6039789440982" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://mob_rob_arm_description/meshes/top_base_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://mob_rob_arm_description/meshes/top_base_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="top_base_joint"
+    type="continuous">
+    <origin
+      xyz="0 0 0.27242"
+      rpy="0 0 0" />
+    <parent
+      link="base_link" />
+    <child
+      link="top_base_link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      effort="1000"
+      velocity="20" />
+  </joint>
+  <link
+    name="column_link">
+    <inertial>
+      <origin
+        xyz="-8.41235619830627E-07 -1.12798043505613E-05 0.468577072938581"
+        rpy="0 0 0" />
+      <mass
+        value="11.7806049581018" />
+      <inertia
+        ixx="0.873140903468552"
+        ixy="-7.00045643749155E-07"
+        ixz="4.45935074225015E-06"
+        iyy="0.873131569034866"
+        iyz="5.97937160330154E-05"
+        izz="0.0240150864460883" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://mob_rob_arm_description/meshes/column_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://mob_rob_arm_description/meshes/column_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="column_joint"
+    type="prismatic">
+    <origin
+      xyz="0.3683 0 -0.0127"
+      rpy="0 0 0" />
+    <parent
+      link="top_base_link" />
+    <child
+      link="column_link" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="0"
+      upper="0.32131"
+      effort="10"
+      velocity="10" />
+  </joint>
+  <link
+    name="basea_link">
+    <inertial>
+      <origin
+        xyz="-4.87982152397315E-06 -0.000159432085161004 0.0184354408107925"
+        rpy="0 0 0" />
+      <mass
+        value="0.706324319775089" />
+      <inertia
+        ixx="0.00115552942105164"
+        ixy="-6.74215436743924E-07"
+        ixz="9.33778080191271E-08"
+        iyy="0.00114589210591483"
+        iyz="1.93135008478823E-07"
+        izz="0.00212897019265573" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://mob_rob_arm_description/meshes/basea_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://mob_rob_arm_description/meshes/basea_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="basea_joint"
+    type="fixed">
+    <origin
+      xyz="0 0 0.9271"
+      rpy="0 0 0" />
+    <parent
+      link="column_link" />
+    <child
+      link="basea_link" />
+    <axis
+      xyz="0 0 0" />
+  </joint>
+  <link
+    name="body_wheel_link">
+    <inertial>
+      <origin
+        xyz="0.0030811 1.7506E-05 0.02536"
+        rpy="0 0 0" />
+      <mass
+        value="0.036427" />
+      <inertia
+        ixx="2.1895E-05"
+        ixy="3.1123E-08"
+        ixz="-1.4132E-06"
+        iyy="1.6417E-05"
+        iyz="-8.0294E-09"
+        izz="2.3218E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://mob_rob_arm_description/meshes/body_wheel_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.89412 0.89412 0.89412 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://mob_rob_arm_description/meshes/body_wheel_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="body_wheel_joint"
+    type="continuous">
+    <origin
+      xyz="0.27305 0 -0.16066"
+      rpy="3.1416 0 0" />
+    <parent
+      link="base_link" />
+    <child
+      link="body_wheel_link" />
+    <axis
+      xyz="0 0 1" />
+  </joint>
+  <link
+    name="caster_wheel_link">
+    <inertial>
+      <origin
+        xyz="0 0 -2.2204E-16"
+        rpy="0 0 0" />
+      <mass
+        value="0.075398" />
+      <inertia
+        ixx="2.2305E-05"
+        ixy="-6.7798E-37"
+        ixz="3.8381E-21"
+        iyy="2.2305E-05"
+        iyz="-4.3775E-38"
+        izz="2.4504E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://mob_rob_arm_description/meshes/caster_wheel_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.89412 0.89412 0.89412 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://mob_rob_arm_description/meshes/caster_wheel_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="caster_wheel_joint"
+    type="continuous">
+    <origin
+      xyz="0.0099998 5.6816E-05 0.041"
+      rpy="1.5708 0 0.0056816" />
+    <parent
+      link="body_wheel_link" />
+    <child
+      link="caster_wheel_link" />
+    <axis
+      xyz="0 0 1" />
+  </joint>
+</robot>

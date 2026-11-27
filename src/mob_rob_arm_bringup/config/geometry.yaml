@@ -1,0 +1,12 @@
+/**:
+  ros__parameters:
+    wheel_radius: 0.15875
+    d1: 0.21209
+    d2: 0.4699
+    publish_platform_cmd: false    # lo lee kinematics_node
+    platform_nav_gated: false      # lo lee kinematics_node
+    nav_gated: false               # lo lee platform_orientation_controller
+    hold_phi: true                 # idem: mantiene phi sin goal
+    Kp_phi: 2.0                    # idem: ganancia del mantenimiento de phi
+    hold_when_no_goal: true        # solo aplica a un modo anterior; con hold_phi: true no se usa
+    follow_cmd_vel_rate: true      # idem: necesario para que q/e muevan la plataforma

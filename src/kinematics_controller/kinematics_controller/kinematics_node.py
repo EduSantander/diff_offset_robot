@@ -6,6 +6,7 @@ import math
 import numpy as np
 
 from geometry_msgs.msg import Twist, Quaternion
+from action_msgs.msg import GoalStatusArray
 from nav_msgs.msg import Odometry
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64MultiArray
@@ -36,6 +37,14 @@ class DiffOffsetKinematics(Node):
         self.odom_frame_id = self.declare_parameter('odom_frame_id', 'odom').value
         self.base_frame_id = self.declare_parameter('base_frame_id', 'base_link').value
         self.update_rate = self.declare_parameter('update_rate', 100.0).value  # Hz
+
+        # False: otro nodo (platform_orientation_controller) es el unico que publica
+        # en /platform_controller/commands. True: este nodo tambien lo publica (comportamiento anterior).
+        self.publish_platform_cmd = self.declare_parameter('publish_platform_cmd', True).value
+        # True: mientras Nav2 tenga un goal activo, este nodo NO publica la plataforma
+        # (lo hace platform_orientation_controller). Sin goal, obedece al teleop.
+        self.platform_nav_gated = self.declare_parameter('platform_nav_gated', False).value
+        self.nav_active = False
 
         # IMPORTANTE: en Gazebo con ros2_control + joint_state_broadcaster,
         # /joint_states YA lo publica el broadcaster con los valores REALES
@@ -88,6 +97,8 @@ class DiffOffsetKinematics(Node):
         # ROS INTERFACES
         # -----------------------
         self.create_subscription(Twist, "/cmd_vel", self.cmdvel_cb, 10)
+        self.create_subscription(GoalStatusArray, '/navigate_to_pose/_action/status',
+                                 self.nav_status_cb, 10)
         self.create_subscription(JointState, "/joint_states", self.joint_states_cb, 10)
 
         self.pub_wheels = self.create_publisher(Float64MultiArray,
@@ -116,6 +127,9 @@ class DiffOffsetKinematics(Node):
     # ----------------------------------------------------------
     #                   CALLBACKS ROS
     # ----------------------------------------------------------
+    def nav_status_cb(self, msg):
+        self.nav_active = any(st.status in (1, 2, 3) for st in msg.status_list)
+
     def cmdvel_cb(self, msg):
         # cmd_vel llega en frame LOCAL (base_link), por convencion ROS.
         # NO se transforma aqui: theta_c puede cambiar entre callbacks
@@ -268,9 +282,10 @@ class DiffOffsetKinematics(Node):
         self.pub_wheels.publish(wheels)
 
         # plataforma: Float64MultiArray con [phi_dot]
-        msg_platform = Float64MultiArray()
-        msg_platform.data = [float(phi_dot)]
-        self.pub_platform.publish(msg_platform)
+        if self.publish_platform_cmd and not (self.platform_nav_gated and self.nav_active):
+            msg_platform = Float64MultiArray()
+            msg_platform.data = [float(phi_dot)]
+            self.pub_platform.publish(msg_platform)
 
     # ----------------------------------------------------------
     #          4) PUBLICAR JOINT STATES
