@@ -6,6 +6,8 @@
   <xacro:arg name="ur_type" default="ur10"/>
   <xacro:arg name="use_arm" default="true"/>
   <xacro:arg name="use_gazebo" default="false"/>
+  <!-- true: anade el ros2_control simulado sin fisica del brazo y la columna (mock) -->
+  <xacro:arg name="mock_arm" default="false"/>
 
   <xacro:include filename="$(find mob_rob_arm_description)/urdf/mob_rob_arm_base.urdf.xacro"/>
   <xacro:include filename="$(find mob_rob_arm_description)/urdf/lidar.xacro"/>
@@ -28,6 +30,10 @@
 
   <xacro:lidar name="lidar_a_link" parent="top_base_link" xyz="0.41689 -0.28862 0.74136" rpy="0 0 0"/>
   <xacro:lidar name="lidar_b_link" parent="top_base_link" xyz="-0.41689 0.28862 0.74136" rpy="0 0 0"/>
+
+  <xacro:if value="$(arg mock_arm)">
+    <xacro:include filename="$(find mob_rob_arm_description)/urdf/mob_rob_arm_mock_arm.xacro"/>
+  </xacro:if>
 
   <xacro:if value="$(arg use_gazebo)">
     <xacro:include filename="$(find mob_rob_arm_description)/urdf/mob_rob_arm_gazebo.xacro"/>

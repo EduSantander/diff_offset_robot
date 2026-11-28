@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Brazo UR10 y columna simulados SIN fisica (cinematico): mock_components copia el
+       comando de posicion al estado. Lo carga arm_controller_manager (ros2_control_node),
+       no Gazebo. Motivo: en Gazebo Classic, gazebo_ros2_control 0.4.x mueve las juntas con
+       SetPosition/SetVelocity y eso frena el giro de la base cuando el brazo va montado. -->
+  <ros2_control name="mob_rob_arm_mock_arm" type="system">
+    <hardware>
+      <plugin>mock_components/GenericSystem</plugin>
+    </hardware>
+
+    <xacro:macro name="mock_joint" params="name init">
+      <joint name="${name}">
+        <command_interface name="position"/>
+        <state_interface name="position"><param name="initial_value">${init}</param></state_interface>
+        <state_interface name="velocity"/>
+      </joint>
+    </xacro:macro>
+
+    <xacro:mock_joint name="column_joint"             init="0.0"/>
+    <xacro:mock_joint name="ur10_shoulder_pan_joint"  init="0.0"/>
+    <xacro:mock_joint name="ur10_shoulder_lift_joint" init="-1.57"/>
+    <xacro:mock_joint name="ur10_elbow_joint"         init="0.0"/>
+    <xacro:mock_joint name="ur10_wrist_1_joint"       init="-1.57"/>
+    <xacro:mock_joint name="ur10_wrist_2_joint"       init="0.0"/>
+    <xacro:mock_joint name="ur10_wrist_3_joint"       init="0.0"/>
+  </ros2_control>
+
+</robot>

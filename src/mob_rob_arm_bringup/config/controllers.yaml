@@ -1,3 +1,4 @@
+# controller_manager: el de Gazebo (gazebo_ros2_control). Solo la base: ruedas y torreta.
 controller_manager:
   ros__parameters:
     update_rate: 100
@@ -10,6 +11,15 @@ controller_manager:
 
     platform_controller:
       type: forward_command_controller/ForwardCommandController
+
+# arm_controller_manager: ros2_control_node con el brazo UR10 y la columna simulados
+# sin fisica (mock_components, ver mob_rob_arm_mock_arm.xacro).
+arm_controller_manager:
+  ros__parameters:
+    update_rate: 100
+
+    arm_joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
 
     arm_controller:
       type: joint_trajectory_controller/JointTrajectoryController

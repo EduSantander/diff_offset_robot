@@ -17,10 +17,11 @@
   <xacro:property name="caster_wheel_damping" value="0.02"/>
   <xacro:property name="caster_wheel_radius" value="0.025"/>   <!-- TODO: radio real de la rueda loca (CAD) -->
   <xacro:property name="caster_wheel_width" value="0.04"/>     <!-- TODO: ancho real -->
-  <!-- Ruedas motrices: colision cilindrica (la malla STL es un poligono de 14 cm de ancho
-       que arrastra lateralmente al girar). Visual sigue siendo la malla. -->
+  <!-- Ruedas motrices: colision ESFERICA del radio de la rueda (un solo punto de contacto).
+       La malla STL (poligono de 14 cm de ancho) y el cilindro arrastraban al girar el chasis
+       en ODE: con cilindro solo giraba ~78% de lo comandado, con esfera ~97%.
+       La visual sigue siendo la malla. -->
   <xacro:property name="drive_wheel_radius" value="0.15875"/>
-  <xacro:property name="drive_wheel_collision_width" value="0.05"/>
   <link
     name="base_link">
     <inertial>
@@ -96,7 +97,7 @@
         xyz="0 0 0"
         rpy="0 0 0" />
       <geometry>
-        <cylinder radius="${drive_wheel_radius}" length="${drive_wheel_collision_width}" />
+        <sphere radius="${drive_wheel_radius}" />
       </geometry>
     </collision>
   </link>
@@ -151,7 +152,7 @@
         xyz="0 0 0"
         rpy="0 0 0" />
       <geometry>
-        <cylinder radius="${drive_wheel_radius}" length="${drive_wheel_collision_width}" />
+        <sphere radius="${drive_wheel_radius}" />
       </geometry>
     </collision>
   </link>
@@ -201,13 +202,15 @@
           rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
       </material>
     </visual>
+    <!-- Colision SOLO de la parte superior (mesa): caja 1.034 x 0.778 x 0.734 m, de z=-0.013
+         a z=0.721 en este frame. Las 4 patas (de z=-0.489 a -0.013) quedan fuera: llegan a
+         ~1 mm del suelo y lo rozaban. La visual sigue siendo la malla completa. -->
     <collision>
       <origin
-        xyz="0 0 0"
+        xyz="0 0 0.354"
         rpy="0 0 0" />
       <geometry>
-        <mesh
-          filename="package://mob_rob_arm_description/meshes/top_base_link.STL" />
+        <box size="1.034 0.778 0.734" />
       </geometry>
     </collision>
   </link>

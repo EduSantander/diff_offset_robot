@@ -3,6 +3,8 @@
 
   <!-- Ruta del YAML de controladores; la pasa el launch (mappings) -->
   <xacro:arg name="controllers_file" default=""/>
+  <!-- Nodo del que gazebo_ros2_control lee robot_description (el modelo que va a Gazebo) -->
+  <xacro:arg name="gazebo_description_node" default="robot_state_publisher"/>
 
   <!-- ===== ros2_control (igual que el robot anterior) ===== -->
   <ros2_control name="mob_rob_arm_control" type="system">
@@ -34,49 +36,15 @@
       <state_interface name="effort"/>
     </joint>
 
-    <xacro:if value="$(arg use_arm)">
-      <joint name="column_joint">
-        <command_interface name="position"/>
-        <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
-        <state_interface name="velocity"/>
-      </joint>
-
-      <joint name="ur10_shoulder_pan_joint">
-        <command_interface name="position"/>
-        <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
-        <state_interface name="velocity"/>
-      </joint>
-      <joint name="ur10_shoulder_lift_joint">
-        <command_interface name="position"/>
-        <state_interface name="position"><param name="initial_value">-1.57</param></state_interface>
-        <state_interface name="velocity"/>
-      </joint>
-      <joint name="ur10_elbow_joint">
-        <command_interface name="position"/>
-        <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
-        <state_interface name="velocity"/>
-      </joint>
-      <joint name="ur10_wrist_1_joint">
-        <command_interface name="position"/>
-        <state_interface name="position"><param name="initial_value">-1.57</param></state_interface>
-        <state_interface name="velocity"/>
-      </joint>
-      <joint name="ur10_wrist_2_joint">
-        <command_interface name="position"/>
-        <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
-        <state_interface name="velocity"/>
-      </joint>
-      <joint name="ur10_wrist_3_joint">
-        <command_interface name="position"/>
-        <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
-        <state_interface name="velocity"/>
-      </joint>
-    </xacro:if>
+    <!-- El brazo UR10 y la columna NO estan aqui: se simulan sin fisica con
+         mob_rob_arm_mock_arm.xacro en arm_controller_manager. Gazebo solo simula la base. -->
   </ros2_control>
 
   <gazebo>
     <plugin name="gazebo_ros2_control" filename="libgazebo_ros2_control.so">
       <parameters>$(arg controllers_file)</parameters>
+      <robot_param>robot_description</robot_param>
+      <robot_param_node>$(arg gazebo_description_node)</robot_param_node>
     </plugin>
   </gazebo>
 
@@ -151,21 +119,24 @@
     </plugin>
   </gazebo>
 
+  <!-- Contacto de ruedas y rueda loca con el suelo: kp=1e8 / kd=1000 (rigido). Con
+       kp=1e6 / kd=100 las ruedas se hundian ~9 mm y la rueda loca ~45 mm (lleva ~55% de
+       los 345 kg) y el robot se inclinaba hasta volcarse. Ahora se hunden ~1 mm. -->
   <!-- Rueda loca: solo apoyo, rozamiento casi nulo para que no frene el giro del chasis -->
   <gazebo reference="caster_wheel_link">
     <mu1>0.01</mu1><mu2>0.01</mu2>
-    <kp>1000000.0</kp><kd>100.0</kd>
+    <kp>1.0e8</kp><kd>1000.0</kd>
     <minDepth>0.001</minDepth><maxVel>0.1</maxVel>
   </gazebo>
 
   <gazebo reference="left_wheel_link">
     <mu1>1.0</mu1><mu2>1.0</mu2>
-    <kp>1000000.0</kp><kd>100.0</kd>
+    <kp>1.0e8</kp><kd>1000.0</kd>
     <minDepth>0.001</minDepth><maxVel>0.1</maxVel>
   </gazebo>
   <gazebo reference="right_wheel_link">
     <mu1>1.0</mu1><mu2>1.0</mu2>
-    <kp>1000000.0</kp><kd>100.0</kd>
+    <kp>1.0e8</kp><kd>1000.0</kd>
     <minDepth>0.001</minDepth><maxVel>0.1</maxVel>
   </gazebo>
 
