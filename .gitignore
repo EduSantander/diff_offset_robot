@@ -15,3 +15,10 @@ __pycache__/
 *.swp
 *~
 .DS_Store
+
+# Mapas generados (SLAM): se guardan en maps/<mundo>/ pero no se versionan
+src/mob_rob_arm_bringup/maps/**/*.posegraph
+src/mob_rob_arm_bringup/maps/**/*.data
+src/mob_rob_arm_bringup/maps/**/*.pgm
+src/mob_rob_arm_bringup/maps/**/*.yaml
+src/mob_rob_arm_bringup/maps/**/backup_*/

@@ -5,7 +5,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, RegisterEventHandler, OpaqueFunction
 from launch_ros.actions import Node
 from launch.event_handlers import OnProcessExit
-from launch.substitutions import LaunchConfiguration, PythonExpression
+from launch.substitutions import LaunchConfiguration, PythonExpression, PathJoinSubstitution
 from launch.conditions import IfCondition
 import xacro
 from launch.actions import IncludeLaunchDescription
@@ -16,7 +16,6 @@ from launch_ros.actions import SetParameter
 def generate_launch_description():
     desc_share = get_package_share_directory('mob_rob_arm_description')
     pkg_share = get_package_share_directory('mob_rob_arm_bringup')
-    old_share = get_package_share_directory('model_robot')   # solo para reutilizar mundo y RViz
     # Gazebo Classic resuelve model://mob_rob_arm_description/... usando GAZEBO_MODEL_PATH
     ur_share = get_package_share_directory('ur_description')
     os.environ['GAZEBO_MODEL_PATH'] = os.pathsep.join(p for p in [os.path.dirname(desc_share), os.path.dirname(ur_share), os.environ.get('GAZEBO_MODEL_PATH', '')] if p)
@@ -25,12 +24,19 @@ def generate_launch_description():
     use_sim_time = LaunchConfiguration('use_sim_time')
     slam_mode = LaunchConfiguration('slam_mode')
     map_file = LaunchConfiguration('map_file')
+    world = LaunchConfiguration('world')
+
+    # Carpeta de mapas: src/mob_rob_arm_bringup/maps/<mundo>/<mundo>.{posegraph,data,pgm,yaml}.
+    # Se resuelve al codigo fuente (via el symlink de --symlink-install) para que un mapa recien
+    # guardado con scripts/save_map.sh se use sin recompilar.
+    maps_dir = os.path.join(os.path.dirname(os.path.dirname(
+        os.path.realpath(os.path.join(pkg_share, 'config', 'nav2_params.yaml')))), 'maps')
 
     # Rutas
     xacro_file = os.path.join(desc_share, 'urdf', 'mob_rob_arm.urdf.xacro')
     rviz_config_file = os.path.join(pkg_share, 'config', 'robot_config.rviz')
     slam_params_file = os.path.join(pkg_share, 'config', 'mapper_params_online_sync.yaml')
-    world_file = os.path.join(old_share, 'worlds', 'room_with_pillars.world')
+    world_file = PathJoinSubstitution([pkg_share, 'worlds', [world, '.world']])
     nav2_params_file = os.path.join(pkg_share, 'config', 'nav2_params.yaml')
     geometry_file = os.path.join(pkg_share, 'config', 'geometry.yaml')
     filter_file = os.path.join(pkg_share, 'config', 'scan_self_filter.yaml')
@@ -77,7 +83,7 @@ def generate_launch_description():
                               output='screen'))
         return nodes
 
-    # Gazebo, cargando el mundo del cuarto con pilares
+    # Gazebo, cargando el mundo elegido (worlds/<world>.world)
     gazebo = ExecuteProcess(
         cmd=['gazebo', '--verbose', world_file,
              '-s', 'libgazebo_ros_init.so',
@@ -95,10 +101,15 @@ def generate_launch_description():
         description='localization (usar tu mapa ya guardado, default) o mapping (mapear desde cero)'
     )
 
+    declare_world_cmd = DeclareLaunchArgument(
+        'world', default_value='almacen',
+        description='Mundo de Gazebo en worlds/ (sin .world): almacen (16x12 m) o room_with_pillars (8x8 m)'
+    )
+
     declare_map_file_cmd = DeclareLaunchArgument(
-        'map_file', default_value='/home/edu/diff_offset_robot/mi_mapa_v2',
-        description='Ruta SIN extension al pose-graph (mi_mapa.posegraph + mi_mapa.data), '
-                    'solo se usa si slam_mode=localization'
+        'map_file', default_value=PathJoinSubstitution([maps_dir, world, world]),
+        description='Ruta SIN extension al pose-graph (.posegraph + .data). Por defecto '
+                    'maps/<world>/<world>. Solo se usa si slam_mode=localization'
     )
 
     declare_use_orient_cmd = DeclareLaunchArgument(
@@ -314,6 +325,7 @@ def generate_launch_description():
         # 2. Declaración de argumentos (¡Siempre al principio!)
         declare_use_sim_time_cmd,
         declare_slam_mode_cmd,
+        declare_world_cmd,
         declare_map_file_cmd,
         declare_use_orient_cmd,
         declare_use_arm_cmd,

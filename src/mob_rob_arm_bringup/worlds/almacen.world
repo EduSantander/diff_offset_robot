@@ -1,0 +1,176 @@
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="almacen">
+    <!-- Nave/almacen de 16 x 12 m para mob_rob_arm (robot de ~1.2 m de ancho).
+         Todo lo que debe ver el LiDAR mide >= 1.5 m (los LiDAR estan a ~1.24 m del suelo).
+         El origen (0,0), donde aparece el robot, queda libre en un radio de ~2.5 m. -->
+
+    <include><uri>model://sun</uri></include>
+    <include><uri>model://ground_plane</uri></include>
+
+    <physics type="ode">
+      <real_time_update_rate>1000.0</real_time_update_rate>
+      <max_step_size>0.001</max_step_size>
+    </physics>
+
+    <!-- Paredes exteriores: nave de 16 x 12 m (x -8..8, y -6..6), 0.2 m de grosor -->
+    <model name="wall_north">
+      <static>true</static>
+      <pose>0 6 1.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>16.2 0.2 2.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>16.2 0.2 2.5</size></box></geometry>
+          <material><ambient>0.8 0.8 0.8 1</ambient><diffuse>0.8 0.8 0.8 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_south">
+      <static>true</static>
+      <pose>0 -6 1.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>16.2 0.2 2.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>16.2 0.2 2.5</size></box></geometry>
+          <material><ambient>0.8 0.8 0.8 1</ambient><diffuse>0.8 0.8 0.8 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_east">
+      <static>true</static>
+      <pose>8 0 1.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.2 12 2.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2 12 2.5</size></box></geometry>
+          <material><ambient>0.8 0.8 0.8 1</ambient><diffuse>0.8 0.8 0.8 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_west">
+      <static>true</static>
+      <pose>-8 0 1.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.2 12 2.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2 12 2.5</size></box></geometry>
+          <material><ambient>0.8 0.8 0.8 1</ambient><diffuse>0.8 0.8 0.8 1</diffuse></material></visual>
+      </link>
+    </model>
+    <!-- Estanterias (x -6.5..-3): pasillo de 2.0 m (R1-R2) y estrecho de 1.7 m (R2-R3).
+         Con DWB, 1.5 m (14 cm por lado) no se lograba recorrer; puertas cortas de 1.6 m si. -->
+    <model name="rack_1">
+      <static>true</static>
+      <pose>-4.75 5.5 1.0 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>3.5 0.8 2.0</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>3.5 0.8 2.0</size></box></geometry>
+          <material><ambient>0.2 0.35 0.6 1</ambient><diffuse>0.2 0.35 0.6 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="rack_2">
+      <static>true</static>
+      <pose>-4.75 2.7 1.0 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>3.5 0.8 2.0</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>3.5 0.8 2.0</size></box></geometry>
+          <material><ambient>0.2 0.35 0.6 1</ambient><diffuse>0.2 0.35 0.6 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="rack_3">
+      <static>true</static>
+      <pose>-4.75 0.2 1.0 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>3.5 0.8 2.0</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>3.5 0.8 2.0</size></box></geometry>
+          <material><ambient>0.2 0.35 0.6 1</ambient><diffuse>0.2 0.35 0.6 1</diffuse></material></visual>
+      </link>
+    </model>
+    <!-- Tabique en y=-3 con puerta de 1.6 m (x -4.0..-2.4) hacia la sala suroeste -->
+    <model name="partition_a">
+      <static>true</static>
+      <pose>-5.95 -3 1.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>3.9 0.2 2.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>3.9 0.2 2.5</size></box></geometry>
+          <material><ambient>0.8 0.8 0.8 1</ambient><diffuse>0.8 0.8 0.8 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="partition_b">
+      <static>true</static>
+      <pose>-1.5 -3 1.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>1.8 0.2 2.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>1.8 0.2 2.5</size></box></geometry>
+          <material><ambient>0.8 0.8 0.8 1</ambient><diffuse>0.8 0.8 0.8 1</diffuse></material></visual>
+      </link>
+    </model>
+    <!-- Pilares r=0.3 m en la mitad este: huecos libres de 2.4 m -->
+    <model name="pillar_1">
+      <static>true</static>
+      <pose>2.5 3 1.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><cylinder><radius>0.3</radius><length>2.5</length></cylinder></geometry></collision>
+        <visual name="visual"><geometry><cylinder><radius>0.3</radius><length>2.5</length></cylinder></geometry>
+          <material><ambient>0.6 0.2 0.2 1</ambient><diffuse>0.6 0.2 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="pillar_2">
+      <static>true</static>
+      <pose>5.5 3 1.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><cylinder><radius>0.3</radius><length>2.5</length></cylinder></geometry></collision>
+        <visual name="visual"><geometry><cylinder><radius>0.3</radius><length>2.5</length></cylinder></geometry>
+          <material><ambient>0.6 0.2 0.2 1</ambient><diffuse>0.6 0.2 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="pillar_3">
+      <static>true</static>
+      <pose>2.5 -3 1.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><cylinder><radius>0.3</radius><length>2.5</length></cylinder></geometry></collision>
+        <visual name="visual"><geometry><cylinder><radius>0.3</radius><length>2.5</length></cylinder></geometry>
+          <material><ambient>0.6 0.2 0.2 1</ambient><diffuse>0.6 0.2 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="pillar_4">
+      <static>true</static>
+      <pose>5.5 -3 1.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><cylinder><radius>0.3</radius><length>2.5</length></cylinder></geometry></collision>
+        <visual name="visual"><geometry><cylinder><radius>0.3</radius><length>2.5</length></cylinder></geometry>
+          <material><ambient>0.6 0.2 0.2 1</ambient><diffuse>0.6 0.2 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+    <!-- Cajas (1.5 m de alto, por encima del plano del LiDAR) -->
+    <model name="crate_1">
+      <static>true</static>
+      <pose>5.5 0 0.75 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>1.2 1.2 1.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>1.2 1.2 1.5</size></box></geometry>
+          <material><ambient>0.65 0.45 0.2 1</ambient><diffuse>0.65 0.45 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="crate_2">
+      <static>true</static>
+      <pose>1.0 -4.8 0.75 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>1.0 1.0 1.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>1.0 1.0 1.5</size></box></geometry>
+          <material><ambient>0.65 0.45 0.2 1</ambient><diffuse>0.65 0.45 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="crate_3">
+      <static>true</static>
+      <pose>-6.8 -4.8 0.75 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>1.2 1.2 1.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>1.2 1.2 1.5</size></box></geometry>
+          <material><ambient>0.65 0.45 0.2 1</ambient><diffuse>0.65 0.45 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="crate_4">
+      <static>true</static>
+      <pose>6.8 5.0 0.75 0 0 0.4</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>1.0 1.4 1.5</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>1.0 1.4 1.5</size></box></geometry>
+          <material><ambient>0.65 0.45 0.2 1</ambient><diffuse>0.65 0.45 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+  </world>
+</sdf>
