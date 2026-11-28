@@ -17,6 +17,10 @@
   <xacro:property name="caster_wheel_damping" value="0.02"/>
   <xacro:property name="caster_wheel_radius" value="0.025"/>   <!-- TODO: radio real de la rueda loca (CAD) -->
   <xacro:property name="caster_wheel_width" value="0.04"/>     <!-- TODO: ancho real -->
+  <!-- Ruedas motrices: colision cilindrica (la malla STL es un poligono de 14 cm de ancho
+       que arrastra lateralmente al girar). Visual sigue siendo la malla. -->
+  <xacro:property name="drive_wheel_radius" value="0.15875"/>
+  <xacro:property name="drive_wheel_collision_width" value="0.05"/>
   <link
     name="base_link">
     <inertial>
@@ -92,8 +96,7 @@
         xyz="0 0 0"
         rpy="0 0 0" />
       <geometry>
-        <mesh
-          filename="package://mob_rob_arm_description/meshes/left_wheel_link.STL" />
+        <cylinder radius="${drive_wheel_radius}" length="${drive_wheel_collision_width}" />
       </geometry>
     </collision>
   </link>
@@ -148,8 +151,7 @@
         xyz="0 0 0"
         rpy="0 0 0" />
       <geometry>
-        <mesh
-          filename="package://mob_rob_arm_description/meshes/right_wheel_link.STL" />
+        <cylinder radius="${drive_wheel_radius}" length="${drive_wheel_collision_width}" />
       </geometry>
     </collision>
   </link>

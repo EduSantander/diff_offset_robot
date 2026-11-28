@@ -142,8 +142,7 @@
   <xacro:lidar_sensor link="lidar_a_link" topic="scan_a_raw"/>
   <xacro:lidar_sensor link="lidar_b_link" topic="scan_b_raw"/>
 
-  <!-- Publica el estado de la columna (aun sin controlador). En la Fase 4 se quita,
-       cuando column_joint entre a ros2_control. -->
+  <!-- Publica el estado de las juntas pasivas de la rueda loca (no estan en ros2_control). -->
   <gazebo>
     <plugin name="gazebo_passive_joint_state" filename="libgazebo_ros_joint_state_publisher.so">
       <update_rate>100</update_rate>
@@ -152,8 +151,9 @@
     </plugin>
   </gazebo>
 
+  <!-- Rueda loca: solo apoyo, rozamiento casi nulo para que no frene el giro del chasis -->
   <gazebo reference="caster_wheel_link">
-    <mu1>1.0</mu1><mu2>1.0</mu2>
+    <mu1>0.01</mu1><mu2>0.01</mu2>
     <kp>1000000.0</kp><kd>100.0</kd>
     <minDepth>0.001</minDepth><maxVel>0.1</maxVel>
   </gazebo>

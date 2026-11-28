@@ -3,10 +3,19 @@
     wheel_radius: 0.15875
     d1: 0.21209
     d2: 0.4699
-    publish_platform_cmd: false    # lo lee kinematics_node
-    platform_nav_gated: false      # lo lee kinematics_node
-    nav_gated: false               # lo lee platform_orientation_controller
-    hold_phi: true                 # idem: mantiene phi sin goal
-    Kp_phi: 2.0                    # idem: ganancia del mantenimiento de phi
+    # --- kinematics_node ---
+    cmd_frame: auto                # con goal: cmd_vel en frame de la torreta (Nav2 holonomico); sin goal: chasis (teleop como antes)
+    teleop_cmd_topic: /cmd_vel_teleop
+    nav_cmd_topic: /cmd_vel        # con goal activo solo se usa este; sin goal, solo el del teleop
+    publish_platform_cmd: true     # publica el phi_dot calculado con el angular.z de Nav2...
+    platform_cmd_only_nav: true    # ...pero SOLO durante la navegacion
+    platform_nav_gated: false
+    publish_platform_odom: true    # /odom_platform para Nav2 (frame top_base_link)
+    # --- platform_orientation_controller ---
+    cmd_vel_topic: /cmd_vel_teleop # q/e del teleop
+    yield_to_nav: true             # con goal activo no publica (manda Nav2); al terminar retoma
+    nav_gated: false
+    hold_phi: true                 # mantiene phi sin goal
+    Kp_phi: 2.0                    # ganancia del mantenimiento de phi
     hold_when_no_goal: true        # solo aplica a un modo anterior; con hold_phi: true no se usa
-    follow_cmd_vel_rate: true      # idem: necesario para que q/e muevan la plataforma
+    follow_cmd_vel_rate: true      # necesario para que q/e muevan la plataforma

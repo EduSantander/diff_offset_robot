@@ -44,7 +44,30 @@ class DiffOffsetKinematics(Node):
         # True: mientras Nav2 tenga un goal activo, este nodo NO publica la plataforma
         # (lo hace platform_orientation_controller). Sin goal, obedece al teleop.
         self.platform_nav_gated = self.declare_parameter('platform_nav_gated', False).value
+        # True: este nodo SOLO publica la plataforma mientras Nav2 tiene un goal activo
+        # (Nav2 controla la torreta). Sin goal la controla platform_orientation_controller.
+        self.platform_cmd_only_nav = self.declare_parameter('platform_cmd_only_nav', False).value
         self.nav_active = False
+
+        # Fuentes de velocidad: el teleop y Nav2 publican en topicos distintos.
+        # Con goal activo se usa SOLO Nav2; sin goal, SOLO el teleop.
+        self.teleop_cmd_topic = self.declare_parameter(
+            'teleop_cmd_topic', '/cmd_vel_teleop').value
+        self.nav_cmd_topic = self.declare_parameter('nav_cmd_topic', '/cmd_vel').value
+
+        # Frame en el que se interpreta (vx, vy) del cmd_vel:
+        #   'chassis'  -> base_link (orientacion theta_c), comportamiento anterior
+        #   'platform' -> top_base_link (orientacion theta_p). El eje de la torreta pasa por P,
+        #                 asi P + torreta se comporta como un robot holonomico.
+        #   'auto'     -> 'platform' con goal de Nav2 activo, 'chassis' en teleop.
+        self.cmd_frame = self.declare_parameter('cmd_frame', 'chassis').value
+
+        # Odometria extra para Nav2 en el frame de la torreta (pose de P con yaw theta_p).
+        self.publish_platform_odom = self.declare_parameter('publish_platform_odom', True).value
+        self.platform_frame_id = self.declare_parameter(
+            'platform_frame_id', 'top_base_link').value
+        self.platform_odom_topic = self.declare_parameter(
+            'platform_odom_topic', 'odom_platform').value
 
         # IMPORTANTE: en Gazebo con ros2_control + joint_state_broadcaster,
         # /joint_states YA lo publica el broadcaster con los valores REALES
@@ -76,6 +99,9 @@ class DiffOffsetKinematics(Node):
         self.vx_cmd_local = 0.0
         self.vy_cmd_local = 0.0
         self.theta_p_dot_cmd = 0.0  # yaw rate, no depende de frame
+        # Ultimo comando de cada fuente: (vx, vy, wz)
+        self.teleop_cmd = (0.0, 0.0, 0.0)
+        self.nav_cmd = (0.0, 0.0, 0.0)
 
         # vx_des / vy_des: version transformada a frame GLOBAL (odom).
         # Estas son las que realmente necesita compute_kinematics(),
@@ -92,11 +118,19 @@ class DiffOffsetKinematics(Node):
         self.alphaL_dot_real = 0.0
         self.alphaR_dot_real = 0.0
         self.phi_dot_real = 0.0
+        # Posicion MEDIDA de top_base_joint (phi). Con ella theta_p = theta_c + phi
+        # coincide con la TF de robot_state_publisher (sin deriva de integracion).
+        self.phi_meas = None
 
         # -----------------------
         # ROS INTERFACES
         # -----------------------
-        self.create_subscription(Twist, "/cmd_vel", self.cmdvel_cb, 10)
+        if self.teleop_cmd_topic == self.nav_cmd_topic:
+            # Comportamiento anterior: una sola fuente, sin conmutacion
+            self.create_subscription(Twist, self.nav_cmd_topic, self.cmdvel_cb, 10)
+        else:
+            self.create_subscription(Twist, self.teleop_cmd_topic, self.teleop_cmd_cb, 10)
+            self.create_subscription(Twist, self.nav_cmd_topic, self.nav_cmd_cb, 10)
         self.create_subscription(GoalStatusArray, '/navigate_to_pose/_action/status',
                                  self.nav_status_cb, 10)
         self.create_subscription(JointState, "/joint_states", self.joint_states_cb, 10)
@@ -109,6 +143,8 @@ class DiffOffsetKinematics(Node):
 
         self.pub_js = self.create_publisher(JointState, "joint_states", 10)
         self.pub_odom = self.create_publisher(Odometry, "odom", 10)
+        self.pub_odom_platform = self.create_publisher(
+            Odometry, self.platform_odom_topic, 10)
 
         self.tf_broadcaster = TransformBroadcaster(self)
 
@@ -128,7 +164,20 @@ class DiffOffsetKinematics(Node):
     #                   CALLBACKS ROS
     # ----------------------------------------------------------
     def nav_status_cb(self, msg):
-        self.nav_active = any(st.status in (1, 2, 3) for st in msg.status_list)
+        active = any(st.status in (1, 2, 3) for st in msg.status_list)
+        if active and not self.nav_active:
+            # Empieza un goal: no reutilizar un comando viejo de Nav2
+            self.nav_cmd = (0.0, 0.0, 0.0)
+            self.get_logger().info("Goal de Nav2 activo: control por Nav2 (teleop en pausa).")
+        elif self.nav_active and not active:
+            self.get_logger().info("Goal de Nav2 terminado: control por teleop.")
+        self.nav_active = active
+
+    def teleop_cmd_cb(self, msg):
+        self.teleop_cmd = (msg.linear.x, msg.linear.y, msg.angular.z)
+
+    def nav_cmd_cb(self, msg):
+        self.nav_cmd = (msg.linear.x, msg.linear.y, msg.angular.z)
 
     def cmdvel_cb(self, msg):
         # cmd_vel llega en frame LOCAL (base_link), por convencion ROS.
@@ -159,6 +208,7 @@ class DiffOffsetKinematics(Node):
         try:
             iP = msg.name.index("top_base_joint")
             self.phi_dot_real = msg.velocity[iP]
+            self.phi_meas = msg.position[iP]
         except (ValueError, IndexError):
             pass
 
@@ -246,7 +296,7 @@ class DiffOffsetKinematics(Node):
         Integra el estado (theta_c, theta_p, x, y) usando velocidades
         REALES medidas via /joint_states -- no las comandadas. Esto cierra
         el lazo: si el robot no ejecuta exactamente lo comandado (inercia,
-        friccion, limites del PID), la odometria refleja lo que de verdad
+        friccion, deslizamiento), la odometria refleja lo que de verdad
         paso, en vez de acumular ese error indefinidamente.
         """
 
@@ -263,8 +313,12 @@ class DiffOffsetKinematics(Node):
         vx_real, vy_real, theta_p_dot_real = self.forward_point_velocity(
             alphaL_dot_real, alphaR_dot_real, phi_dot_real)
 
-        # integrar plataforma absoluta
-        self.theta_p += theta_p_dot_real * dt
+        # plataforma absoluta: con phi medido es exacta respecto a la TF;
+        # si aun no llega /joint_states, se integra como antes
+        if self.phi_meas is not None:
+            self.theta_p = self.theta_c + self.phi_meas
+        else:
+            self.theta_p += theta_p_dot_real * dt
 
         # integrar posicion del robot con la velocidad REAL, no la deseada
         self.x += vx_real * dt
@@ -282,7 +336,12 @@ class DiffOffsetKinematics(Node):
         self.pub_wheels.publish(wheels)
 
         # plataforma: Float64MultiArray con [phi_dot]
-        if self.publish_platform_cmd and not (self.platform_nav_gated and self.nav_active):
+        publish = self.publish_platform_cmd
+        if self.platform_nav_gated and self.nav_active:
+            publish = False
+        if self.platform_cmd_only_nav and not self.nav_active:
+            publish = False
+        if publish:
             msg_platform = Float64MultiArray()
             msg_platform.data = [float(phi_dot)]
             self.pub_platform.publish(msg_platform)
@@ -352,6 +411,25 @@ class DiffOffsetKinematics(Node):
         # Enviar!
         self.tf_broadcaster.sendTransform(t)
 
+    def publish_platform_odometry(self, theta_p_dot_real, vx_real, vy_real):
+        """
+        Odometria para Nav2 en el frame de la torreta: pose de P con yaw theta_p,
+        twist en top_base_link. NO publica TF (top_base_link ya sale de
+        robot_state_publisher a partir de /joint_states).
+        """
+        od = Odometry()
+        od.header.stamp = self.get_clock().now().to_msg()
+        od.header.frame_id = self.odom_frame_id
+        od.child_frame_id = self.platform_frame_id
+        od.pose.pose.position.x = self.x
+        od.pose.pose.position.y = self.y
+        od.pose.pose.orientation = self.euler_to_quaternion(0, 0, self.theta_p)
+        vx_l, vy_l = self.global_to_local(vx_real, vy_real, self.theta_p)
+        od.twist.twist.linear.x = vx_l
+        od.twist.twist.linear.y = vy_l
+        od.twist.twist.angular.z = theta_p_dot_real
+        self.pub_odom_platform.publish(od)
+
     # ----------------------------------------------------------
     #          6) LOOP PRINCIPAL
     # ----------------------------------------------------------
@@ -362,11 +440,19 @@ class DiffOffsetKinematics(Node):
             return
         self.last_time = now
 
-        # 0. Transformar el comando LOCAL (cmd_vel) a GLOBAL (odom),
-        #    usando el theta_c actual. A partir de aqui, vx_des/vy_des
-        #    ya estan en el frame que compute_kinematics() necesita.
+        # 0a. Elegir la fuente: con goal activo SOLO Nav2, sin goal SOLO teleop
+        #     (si ambas usan el mismo topico, cmdvel_cb ya dejo el comando listo).
+        if self.teleop_cmd_topic != self.nav_cmd_topic:
+            src = self.nav_cmd if self.nav_active else self.teleop_cmd
+            self.vx_cmd_local, self.vy_cmd_local, self.theta_p_dot_cmd = src
+
+        # 0b. Transformar el comando LOCAL a GLOBAL (odom). El frame local es el
+        #     chasis (theta_c) o la torreta (theta_p) segun cmd_frame.
+        use_platform = (self.cmd_frame == 'platform'
+                        or (self.cmd_frame == 'auto' and self.nav_active))
+        theta_ref = self.theta_p if use_platform else self.theta_c
         self.vx_des, self.vy_des = self.local_to_global(
-            self.vx_cmd_local, self.vy_cmd_local, self.theta_c)
+            self.vx_cmd_local, self.vy_cmd_local, theta_ref)
 
         # 1. Calcular: velocidades de rueda COMANDADAS (lo que le pedimos
         #    al robot que haga)
@@ -388,6 +474,8 @@ class DiffOffsetKinematics(Node):
 
         # 5. Publicar Odometria (con la velocidad REAL, no la comandada)
         self.publish_odometry(omega_c, vx_real, vy_real)
+        if self.publish_platform_odom:
+            self.publish_platform_odometry(theta_p_dot_real, vx_real, vy_real)
 
     # ----------------------------------------------------------
     def euler_to_quaternion(self, roll, pitch, yaw):

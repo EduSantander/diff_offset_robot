@@ -2,7 +2,7 @@ import os
 import re
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, RegisterEventHandler
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, RegisterEventHandler, OpaqueFunction
 from launch_ros.actions import Node
 from launch.event_handlers import OnProcessExit
 from launch.substitutions import LaunchConfiguration, PythonExpression
@@ -35,17 +35,28 @@ def generate_launch_description():
     geometry_file = os.path.join(pkg_share, 'config', 'geometry.yaml')
     filter_file = os.path.join(pkg_share, 'config', 'scan_self_filter.yaml')
 
-    # Procesar XACRO
+    # Procesar XACRO (use_arm:=false lanza el robot sin brazo ni columna)
     controllers_file = os.path.join(pkg_share, 'config', 'controllers.yaml')
-    # Fase 3: sin brazo (use_arm=false). En la Fase 4 se cambia a 'true'.
-    doc = xacro.process_file(xacro_file, mappings={
-        'use_arm': 'true',
-        'use_gazebo': 'true',
-        'controllers_file': controllers_file,
-    })
-    robot_desc = doc.toxml()
-    # Fix conocido de gazebo_ros2_control: quitar comentarios XML
-    robot_desc = re.sub(r'<!--.*?-->', '', robot_desc, flags=re.DOTALL)
+    use_arm = LaunchConfiguration('use_arm')
+
+    def make_rsp(context):
+        doc = xacro.process_file(xacro_file, mappings={
+            'use_arm': use_arm.perform(context),
+            'use_gazebo': 'true',
+            'controllers_file': controllers_file,
+        })
+        robot_desc = doc.toxml()
+        # Fix conocido de gazebo_ros2_control: quitar comentarios XML
+        robot_desc = re.sub(r'<!--.*?-->', '', robot_desc, flags=re.DOTALL)
+        return [Node(
+            package='robot_state_publisher',
+            executable='robot_state_publisher',
+            parameters=[{
+                'use_sim_time': use_sim_time,
+                'robot_description': robot_desc
+            }],
+            output='screen'
+        )]
 
     # Gazebo, cargando el mundo del cuarto con pilares
     gazebo = ExecuteProcess(
@@ -76,15 +87,12 @@ def generate_launch_description():
         description='false para teleoperar con /cmd_vel sin el controlador de orientacion'
     )
 
-    rsp = Node(
-        package='robot_state_publisher',
-        executable='robot_state_publisher',
-        parameters=[{
-            'use_sim_time': use_sim_time,
-            'robot_description': robot_desc
-        }],
-        output='screen'
+    declare_use_arm_cmd = DeclareLaunchArgument(
+        'use_arm', default_value='true',
+        description='false para lanzar sin brazo UR10 ni columna (no carga sus controladores)'
     )
+
+    rsp = OpaqueFunction(function=make_rsp)
 
     spawn = Node(
         package='gazebo_ros',
@@ -120,16 +128,34 @@ def generate_launch_description():
     )
 
     load_arm = Node(package='controller_manager', executable='spawner',
-                    arguments=['arm_controller'], output='screen')
-    
+                    arguments=['arm_controller'], output='screen',
+                    condition=IfCondition(use_arm))
+
     load_column = Node(package='controller_manager', executable='spawner',
-                       arguments=['column_controller'], output='screen')
+                       arguments=['column_controller'], output='screen',
+                       condition=IfCondition(use_arm))
 
     controllers_after_spawn = RegisterEventHandler(
         OnProcessExit(
             target_action=spawn,
             on_exit=[load_jsb, load_wheels, load_platform, load_arm, load_column]
         )
+    )
+
+    # Pose home del brazo (vertical, igual a los initial_value del xacro). Hace falta
+    # porque antes de que arm_controller se active el brazo cae por gravedad y, al
+    # activarse, el controlador sostiene la pose ya caida. Se usa la accion (espera a que
+    # el controlador acepte el goal); "ros2 topic pub --once" a veces sale antes de entregarlo.
+    arm_home = ExecuteProcess(
+        cmd=['ros2', 'action', 'send_goal',
+             '/arm_controller/follow_joint_trajectory', 'control_msgs/action/FollowJointTrajectory',
+             '{trajectory: {joint_names: [ur10_shoulder_pan_joint, ur10_shoulder_lift_joint, ur10_elbow_joint, '
+             'ur10_wrist_1_joint, ur10_wrist_2_joint, ur10_wrist_3_joint], '
+             'points: [{positions: [0.0, -1.57, 0.0, -1.57, 0.0, 0.0], time_from_start: {sec: 4}}]}}'],
+        output='screen'
+    )
+    arm_home_after_controller = RegisterEventHandler(
+        OnProcessExit(target_action=load_arm, on_exit=[arm_home])
     )
 
     kinematics_node = Node(
@@ -288,7 +314,8 @@ def generate_launch_description():
         declare_slam_mode_cmd,
         declare_map_file_cmd,
         declare_use_orient_cmd,
-        
+        declare_use_arm_cmd,
+
         # 3. Nodos y procesos (ahora sí pueden leer los argumentos)
         filter_a,
         filter_b,
@@ -297,6 +324,7 @@ def generate_launch_description():
         rsp,
         spawn,
         controllers_after_spawn,
+        arm_home_after_controller,
         kinematics_node,
         platform_orientation_node,
         slam_toolbox_mapping_node,

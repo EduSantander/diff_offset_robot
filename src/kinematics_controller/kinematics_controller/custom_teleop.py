@@ -6,6 +6,7 @@ import select
 import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import Twist
+from action_msgs.msg import GoalStatusArray
 from rclpy.signals import SignalHandlerOptions
 
 # --- CONFIGURACIÓN DE TECLAS ---
@@ -45,15 +46,33 @@ class CustomTeleop(Node):
     def __init__(self):
         super().__init__('custom_teleop_node')
         
-        # Publicamos en /cmd_vel que es lo que escucha tu nodo de cinemática
-        self.publisher_ = self.create_publisher(Twist, '/cmd_vel', 10)
-        
+        # Publicamos en /cmd_vel_teleop (Nav2 usa /cmd_vel). kinematics_node
+        # elige: con goal de Nav2 activo usa Nav2, sin goal usa el teleop.
+        topic = self.declare_parameter('cmd_vel_topic', '/cmd_vel_teleop').value
+        self.publisher_ = self.create_publisher(Twist, topic, 10)
+        self.nav_active = False
+        self.create_subscription(GoalStatusArray, '/navigate_to_pose/_action/status',
+                                 self.nav_status_cb, 10)
+
         # Estado actual de velocidades
         self.target_vx = 0.0
         self.target_vy = 0.0
         self.target_ang_z = 0.0 # Esto controla tu base superior
         
         self.settings = termios.tcgetattr(sys.stdin)
+
+    def nav_status_cb(self, msg):
+        active = any(st.status in (1, 2, 3) for st in msg.status_list)
+        if active and not self.nav_active:
+            # Empieza un goal: poner el teleop en cero para que al terminar
+            # el robot NO retome la velocidad que tenia guardada.
+            self.target_vx = 0.0
+            self.target_vy = 0.0
+            self.target_ang_z = 0.0
+            print("\n[Nav2] Goal activo: teleop en pausa y en cero.")
+        elif self.nav_active and not active:
+            print("\n[Nav2] Goal terminado: teleop activo.")
+        self.nav_active = active
 
     def get_key(self):
         tty.setraw(sys.stdin.fileno())
@@ -73,6 +92,8 @@ class CustomTeleop(Node):
         try:
             while rclpy.ok():
                 key = self.get_key()
+                # Procesar callbacks (estado de Nav2) sin bloquear
+                rclpy.spin_once(self, timeout_sec=0.0)
                 
                 # --- Lógica de Control ---
                 

@@ -6,14 +6,14 @@ Controla la orientacion ABSOLUTA de la plataforma superior (theta_p).
 VERSIÓN CON TF2: Elimina la deriva (drift) leyendo la orientación 
 real del chasis desde el sistema de coordenadas global (ej. 'map').
 
-Logica de control:
-    theta_p_dot = Kp*error + Ki*integral(error) - omega_c_real
+Logica de control (cinematica, proporcional):
+    phi_dot = theta_p_dot_ff + Kp*error - omega_c_real
 
 Relacion usada:  theta_p = theta_c + phi   (phi = theta_p - theta_c)
                  phi_dot = theta_p_dot - omega_c
 
 MODOS:
-  - Con objetivo (/goal_pose): PI hacia ese yaw absoluto (igual que antes).
+  - Con objetivo (/goal_pose): proporcional hacia ese yaw absoluto.
   - Sin objetivo y hold_when_no_goal=True: MANTIENE la orientacion actual de
     la plataforma (lazo cerrado, sin deriva). Si ademas follow_cmd_vel_rate=True,
     el angular.z de /cmd_vel mueve ese objetivo (q/e del teleop).
@@ -48,14 +48,12 @@ class PlatformOrientationController(Node):
         self.d2 = self.declare_parameter('d2', 0.36).value
 
         self.Kp_theta_p = self.declare_parameter('Kp_theta_p', 1.5).value
-        self.Ki_theta_p = self.declare_parameter('Ki_theta_p', 0.4).value
-        self.integral_max = self.declare_parameter('integral_max', 1.0).value
         self.max_phi_dot = self.declare_parameter('max_phi_dot', 3.0).value
         self.platform_cmd_topic = self.declare_parameter(
             'platform_cmd_topic', '/platform_controller/commands').value
 
         # Entrada de velocidad angular de la plataforma (teleop / Nav2)
-        self.cmd_vel_topic = self.declare_parameter('cmd_vel_topic', '/cmd_vel').value
+        self.cmd_vel_topic = self.declare_parameter('cmd_vel_topic', '/cmd_vel_teleop').value
         self.follow_cmd_vel = self.declare_parameter('follow_cmd_vel_rate', False).value
         # False = comportamiento anterior (sin goal solo cancela omega_c). True = mantener la orientacion.
         self.hold_when_no_goal = self.declare_parameter('hold_when_no_goal', False).value
@@ -63,6 +61,9 @@ class PlatformOrientationController(Node):
         # True: este nodo solo actua mientras Nav2 tiene un goal activo.
         # Fuera de Nav2 no publica nada (la plataforma obedece al teleop via kinematics_node).
         self.nav_gated = self.declare_parameter('nav_gated', False).value
+        # True: mientras Nav2 tiene un goal activo este nodo NO publica (la torreta la
+        # controla Nav2 via kinematics_node). Al terminar retoma el mantenimiento de phi.
+        self.yield_to_nav = self.declare_parameter('yield_to_nav', False).value
         self.nav_active = False
 
         # True: sin goal, la plataforma MANTIENE su phi (orientacion respecto al chasis).
@@ -92,7 +93,6 @@ class PlatformOrientationController(Node):
         # seguiria girando con el ultimo giro de Nav2, p. ej. un 'spin' fallido). 0.0 = sin timeout.
         self.cmd_vel_timeout = self.declare_parameter('cmd_vel_timeout', 0.5).value
         self._last_cmd_time = None
-        self._integral = 0.0
         self._last_time = self.get_clock().now()
         self._log_timer = 0.0
 
@@ -148,7 +148,6 @@ class PlatformOrientationController(Node):
             # Termino el goal: soltar objetivos y devolver el control al teleop
             self.theta_p_target = None
             self._hold_target = None
-            self._integral = 0.0
             self._phi_target = None
         self.nav_active = active
 
@@ -162,6 +161,9 @@ class PlatformOrientationController(Node):
         Recibe el objetivo y ADAPTA el marco global.
         Si la flecha de RViz fue puesta en el mapa, usaremos el frame 'map'.
         """
+        if self.yield_to_nav:
+            # La orientacion final del goal la resuelve Nav2 (RotateToGoal)
+            return
         self.global_frame = msg.header.frame_id
         
         q = msg.pose.orientation
@@ -211,6 +213,11 @@ class PlatformOrientationController(Node):
             return
         if self.nav_gated and not self.nav_active:
             return
+        if self.yield_to_nav and self.nav_active:
+            # Nav2 manda: soltar estado para retomar limpio al terminar
+            self._phi_target = None
+            self._hold_target = None
+            return
         # Objetivo huerfano: llego un goal_pose pero Nav2 no lo tiene activo (rechazado,
         # abortado muy rapido, etc.). Se suelta tras goal_stale_s para volver a mantener phi.
         if (self.hold_phi and self.theta_p_target is not None and not self.nav_active
@@ -218,7 +225,6 @@ class PlatformOrientationController(Node):
                 and (self.get_clock().now() - self._goal_time).nanoseconds * 1e-9 > self.goal_stale_s):
             self.theta_p_target = None
             self._phi_target = None
-            self._integral = 0.0
             self.get_logger().info("goal_pose sin goal activo en Nav2: se suelta el objetivo y se mantiene phi.")
         if self.hold_phi and self.theta_p_target is None:
             self._hold_phi_step()
@@ -250,7 +256,6 @@ class PlatformOrientationController(Node):
         if self.theta_p_target is None and not self.hold_when_no_goal:
             # Comportamiento anterior: solo cancela el giro del chasis (sin realimentacion)
             phi_dot_cmd = -self.omega_c
-            self._integral = 0.0
         else:
             if self.theta_p_target is not None:
                 # Modo objetivo (goal_pose): igual que antes
@@ -282,14 +287,9 @@ class PlatformOrientationController(Node):
                 self.pub_debug.publish(msg_str)
                 self._log_timer = 0.0
 
-            # Integral
-            self._integral += error * dt
-            self._integral = max(-self.integral_max, min(self.integral_max, self._integral))
-
-            # phi_dot = theta_p_dot_deseado - omega_c, con realimentacion PI
+            # phi_dot = theta_p_dot_deseado - omega_c, con correccion proporcional
             phi_dot_cmd = (ff
                            + self.Kp_theta_p * error
-                           + self.Ki_theta_p * self._integral
                            - self.omega_c)
             phi_dot_cmd = max(-self.max_phi_dot, min(self.max_phi_dot, phi_dot_cmd))
 
