@@ -1,0 +1,37 @@
+# Parametros del manipulador movil mob_rob_arm (base diferencial con punto desplazado P,
+# torreta, columna prismatica y UR10). UNICA fuente de los valores: la leen
+#   - kinematics_controller/mobile_manipulator_model.py  (modelo numerico, numpy)
+#   - tools/derive_jacobian.py                           (derivacion simbolica, sympy)
+# Valores tomados de la URDF (mob_rob_arm_base.urdf.xacro + ur_description ur10).
+
+base:
+  R: 0.15875        # radio de las ruedas motrices [m]
+  d1: 0.21209       # distancia del eje de las ruedas (C) al eje de la torreta (P), hacia +x del chasis [m]
+  d2: 0.4699        # separacion entre ruedas (via) [m]
+  h_T: 0.499115     # altura de top_base_link sobre el suelo: 0.067945 + 0.15875 (base_link) + 0.27242 [m]
+
+# Torreta -> base del UR10 (frame 0 de la tabla DH), expresado en top_base_link:
+#   T_T0(d) = Trans(column_x, 0, column_z + d + mount_z) * Rz(mount_yaw)
+mount:
+  column_x: 0.3683          # eje de la columna respecto al eje de la torreta [m]
+  column_z: -0.0127         # origen de column_joint en z [m]
+  mount_z: 0.9271           # column_link -> base del UR10 (basea_joint) [m]
+  mount_yaw: 3.141592653589793   # frame 0 DH = ur10_base_link girado pi en z (convencion ur_description)
+  d_min: 0.0                # limites de la columna prismatica [m]
+  d_max: 0.32131
+
+# Tabla DH estandar del UR10, SIN desfases: q_i = angulo de /joint_states.
+# Notacion de los apuntes: d0, a1, a2, d3, d4, d5. Filas: [a, alpha, d].
+# Con q = 0 el brazo queda estirado en horizontal; home del simulador: [0, -pi/2, 0, -pi/2, 0, 0].
+ur10_dh:
+  - [0.0,     1.5707963267948966,  0.1273]     # 1: shoulder_pan   (d0)
+  - [-0.612,  0.0,                 0.0]        # 2: shoulder_lift  (a1)
+  - [-0.5723, 0.0,                 0.0]        # 3: elbow          (a2)
+  - [0.0,     1.5707963267948966,  0.163941]   # 4: wrist_1        (d3)
+  - [0.0,    -1.5707963267948966,  0.1157]     # 5: wrist_2        (d4)
+  - [0.0,     0.0,                 0.0922]     # 6: wrist_3        (d5)
+
+arm_joints: [ur10_shoulder_pan_joint, ur10_shoulder_lift_joint, ur10_elbow_joint,
+             ur10_wrist_1_joint, ur10_wrist_2_joint, ur10_wrist_3_joint]
+column_joint: column_joint
+ee_frame: ur10_tool0        # frame 6 de la tabla DH coincide con tool0 (se verifica en check_jacobian.py)
