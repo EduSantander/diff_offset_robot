@@ -27,7 +27,7 @@ from rclpy.node import Node
 from sensor_msgs.msg import JointState
 from geometry_msgs.msg import PoseStamped, Twist
 from action_msgs.msg import GoalStatusArray
-from std_msgs.msg import Float64MultiArray, String
+from std_msgs.msg import Float64MultiArray, String, Bool
 
 from tf2_ros import Buffer, TransformListener
 from tf2_ros import LookupException, ConnectivityException, ExtrapolationException
@@ -104,6 +104,9 @@ class PlatformOrientationController(Node):
         self.create_subscription(Twist, self.cmd_vel_topic, self.cmd_vel_cb, 10)
         self.create_subscription(GoalStatusArray, '/navigate_to_pose/_action/status',
                                  self.nav_status_cb, 10)
+        # Con el control J_ext activo (whole_body_controller) la torreta la manda ese nodo.
+        self.wb_active = False
+        self.create_subscription(Bool, '/whole_body/active', self.wb_active_cb, 10)
 
         self.pub_platform = self.create_publisher(
             Float64MultiArray, self.platform_cmd_topic, 10)
@@ -205,11 +208,19 @@ class PlatformOrientationController(Node):
         msg.data = [float(cmd)]
         self.pub_platform.publish(msg)
 
+    def wb_active_cb(self, msg):
+        self.wb_active = msg.data
+
     def control_step(self, dt):
         """
         Usa TF2 para conocer la rotacion exacta del chasis en el mundo real.
         """
         if dt <= 0.0:
+            return
+        if self.wb_active:
+            # Manda J_ext: soltar estado; al terminar se mantiene el phi en que quedo
+            self._phi_target = None
+            self._hold_target = None
             return
         if self.nav_gated and not self.nav_active:
             return

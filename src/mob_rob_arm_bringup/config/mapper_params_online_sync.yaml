@@ -12,7 +12,9 @@ slam_toolbox:
     # Frames y topico (ajustados a tu URDF y a diff_offset_kinematics)
     odom_frame: odom
     map_frame: map
-    base_frame: top_base_link
+    # top_base_footprint: gira con la torreta (como top_base_link) pero esta a ras de suelo.
+    # Asi SLAM deja el suelo en z = 0 del mapa y las alturas en map son alturas reales.
+    base_frame: top_base_footprint
     scan_topic: /scan
     mode: mapping
 

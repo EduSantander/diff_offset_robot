@@ -27,6 +27,11 @@ arm_controller_manager:
     column_controller:
       type: joint_trajectory_controller/JointTrajectoryController
 
+    # Mando de velocidad de columna + brazo para el control con J_ext (whole_body_controller).
+    # Arranca INACTIVO; el nodo lo alterna con arm_controller y column_controller.
+    arm_velocity_controller:
+      type: forward_command_controller/ForwardCommandController
+
 wheel_controller:
   ros__parameters:
     joints:
@@ -59,3 +64,15 @@ column_controller:
     command_interfaces: [position]
     state_interfaces: [position, velocity]
     allow_nonzero_velocity_at_trajectory_end: true
+
+arm_velocity_controller:
+  ros__parameters:
+    joints:
+      - column_joint
+      - ur10_shoulder_pan_joint
+      - ur10_shoulder_lift_joint
+      - ur10_elbow_joint
+      - ur10_wrist_1_joint
+      - ur10_wrist_2_joint
+      - ur10_wrist_3_joint
+    interface_name: velocity

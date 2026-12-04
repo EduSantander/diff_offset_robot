@@ -39,6 +39,7 @@ def generate_launch_description():
     world_file = PathJoinSubstitution([pkg_share, 'worlds', [world, '.world']])
     nav2_params_file = os.path.join(pkg_share, 'config', 'nav2_params.yaml')
     geometry_file = os.path.join(pkg_share, 'config', 'geometry.yaml')
+    whole_body_file = os.path.join(pkg_share, 'config', 'whole_body.yaml')
     filter_file = os.path.join(pkg_share, 'config', 'scan_self_filter.yaml')
 
     # Procesar XACRO (use_arm:=false lanza el robot sin brazo ni columna)
@@ -163,11 +164,16 @@ def generate_launch_description():
                     arguments=['arm_joint_state_broadcaster', 'arm_controller', 'column_controller',
                                '-c', '/arm_controller_manager'],
                     output='screen', condition=IfCondition(use_arm))
+    # Mando de velocidad de columna + brazo para el control con J_ext: se carga INACTIVO
+    load_arm_velocity = Node(package='controller_manager', executable='spawner',
+                             arguments=['arm_velocity_controller', '--inactive',
+                                        '-c', '/arm_controller_manager'],
+                             output='screen', condition=IfCondition(use_arm))
 
     controllers_after_spawn = RegisterEventHandler(
         OnProcessExit(
             target_action=spawn,
-            on_exit=[load_jsb, load_wheels, load_platform, load_arm]
+            on_exit=[load_jsb, load_wheels, load_platform, load_arm, load_arm_velocity]
         )
     )
 
@@ -191,6 +197,16 @@ def generate_launch_description():
             {'max_phi_dot': 3.0},
         ],
         condition=IfCondition(LaunchConfiguration('use_platform_orientation')),
+        output='screen'
+    )
+
+    # Control del efector en 6D con el jacobiano extendido (base + columna + brazo).
+    # Objetivos en /ee_goal (ros2 run kinematics_controller ee_goal X Y Z R P Y).
+    whole_body_node = Node(
+        package='kinematics_controller',
+        executable='whole_body_controller',
+        parameters=[whole_body_file, {'use_sim_time': use_sim_time}],
+        condition=IfCondition(use_arm),
         output='screen'
     )
 
@@ -340,6 +356,7 @@ def generate_launch_description():
         controllers_after_spawn,
         kinematics_node,
         platform_orientation_node,
+        whole_body_node,
         slam_toolbox_mapping_node,
         slam_toolbox_localization_node,
         controller_server,

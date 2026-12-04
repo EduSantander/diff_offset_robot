@@ -12,7 +12,8 @@ Pasos (los mismos que en papel):
   4. J_ext = J_v * blockdiag(M(theta_c), I_7).
 
 Uso:
-  python3 derive_jacobian.py        -> escribe output/jacobiano_ext.tex y output/jacobiano_ext.md
+  python3 derive_jacobian.py        -> escribe output/jacobiano_ext.{tex,md} (estructura por bloques)
+                                       y output/anexo_jacobiano_ext.{tex,md} (J_ext completo + ejemplo)
 La funcion build() la reutiliza check_jacobian.py (expresiones sin simplificar + lambdify).
 """
 import os
@@ -122,6 +123,108 @@ def simp(M):
     return M.applyfunc(lambda e: sp.trigsimp(sp.simplify(e)))
 
 
+_IDX = {th_c: 'c', th_p: 'p', **{qi: str(i + 1) for i, qi in enumerate(q)}}
+
+
+def abbreviate(expr):
+    """Notacion compacta de robotica: sin(q2+q3) -> s_{23}, cos(theta_p) -> c_p, etc."""
+    def name(f, arg):
+        terms = sp.Add.make_args(arg)
+        if all(t in _IDX for t in terms):
+            idx = ''.join(sorted((_IDX[t] for t in terms), key=lambda k: (k.isdigit(), k)))
+            return sp.Symbol(('s' if f is sp.sin else 'c') + '_{' + idx + '}')
+        return None
+    rep = {}
+    for f in (sp.sin, sp.cos):
+        for e in expr.atoms(f):
+            n = name(f, e.args[0])
+            if n is not None:
+                rep[e] = n
+    return expr.xreplace(rep)
+
+
+def write_annex(s, p, out):
+    """Anexo: J_ext completo elemento por elemento + ejemplo numerico en home."""
+    import numpy as np
+    from kinematics_controller import mobile_manipulator_model as mm
+    t0 = time.time()
+    print('Anexo: simplificando los 60 elementos de J_ext (~1 min)...', flush=True)
+    J = s['J_ext'].applyfunc(sp.simplify)
+
+    # comprobacion: la forma simplificada sigue siendo igual al modelo numerico
+    f = sp.lambdify([th_c, x_P, y_P, th_p, d, *q], J.subs(numeric_subs(p)), 'numpy')
+    rng = np.random.default_rng(7)
+    err = 0.0
+    for _ in range(100):
+        tc, tp = rng.uniform(-np.pi, np.pi, 2)
+        dd = rng.uniform(0, 0.32)
+        qq = rng.uniform(-np.pi, np.pi, 6)
+        err = max(err, np.abs(np.array(f(tc, 0.0, 0.0, tp, dd, *qq), float)
+                              - mm.jacobian_ext(p, tc, 0.0, 0.0, tp, dd, qq)).max())
+    assert err < 1e-9, f'J_ext simplificado no coincide con el modelo numerico ({err})'
+    print(f'  simplificado en {time.time() - t0:.0f} s, comprobado contra numpy (error {err:.1e})', flush=True)
+
+    cols = [r'\dot\alpha_L', r'\dot\alpha_R', r'\dot\phi', r'\dot d'] + [rf'\dot q_{i}' for i in range(1, 7)]
+    rows = [r'v_x', r'v_y', r'v_z', r'\omega_x', r'\omega_y', r'\omega_z']
+    L = sp.latex
+    tex, md = [], []
+
+    def both(t, m=None):
+        tex.append(t)
+        md.append(m if m is not None else t)
+
+    both(r'\section*{Anexo: jacobiano extendido $J_{ext}$ completo (6$\times$10)}',
+         '# Anexo: jacobiano extendido $J_{ext}$ completo (6x10)')
+    nz = sum(1 for e in J if e != 0)
+    intro = (r'$\dot x_E = [v_x, v_y, v_z, \omega_x, \omega_y, \omega_z]^T = J_{ext}\,u$, con '
+             r'$u = [\dot\alpha_L, \dot\alpha_R, \dot\phi, \dot d, \dot q_1 \dots \dot q_6]^T$. '
+             rf'De los 60 elementos, {nz} son distintos de cero. '
+             r'Notacion: $s_{i} = \sin q_i$, $c_{23} = \cos(q_2+q_3)$, $s_{234} = \sin(q_2+q_3+q_4)$, '
+             r'$s_c = \sin\theta_c$, $c_p = \cos\theta_p$, $s_{p1} = \sin(\theta_p + q_1)$, etc. '
+             r'Parametros: base $R, d_1, d_2$; montaje $x_K$; UR10 $d_0, a_1, a_2, d_3, d_4, d_5$. '
+             r'$J_{ext}$ no depende de $x_P, y_P$ (solo de la posicion relativa efector--torreta).')
+    both(intro)
+    for j in range(10):
+        both(rf'\subsection*{{Columna {j + 1}: ${cols[j]}$}}', rf'## Columna {j + 1}: ${cols[j]}$')
+        zeros = []
+        for i in range(6):
+            e = J[i, j]
+            if e == 0:
+                zeros.append(f'J_{{{i + 1},{j + 1}}}')
+                continue
+            body = rf'J_{{{i + 1},{j + 1}}} \;({rows[i]}) = {L(abbreviate(e))}'
+            both(rf'\begin{{dmath*}}{body}\end{{dmath*}}', rf'$${body}$$')
+        if zeros:
+            both(rf'${", ".join(zeros)} = 0$')
+
+    # ejemplo numerico en home
+    th_home = [0, -np.pi / 2, 0, -np.pi / 2, 0, 0]
+    Jn = mm.jacobian_ext(p, 0.0, 0.0, 0.0, 0.0, 0.0, th_home)
+    Jn[np.abs(Jn) < 5e-10] = 0.0
+    both(r'\section*{Ejemplo numerico: $J_{ext}$ en la pose home}', '# Ejemplo numerico: $J_{ext}$ en la pose home')
+    both(r'$\theta_c = \theta_p = 0$ (chasis y torreta mirando a $+x$), $d = 0$, '
+         r'$q = [0, -\pi/2, 0, -\pi/2, 0, 0]$ (brazo vertical). Efector en $p_E = ['
+         + ', '.join(f'{v:.3f}' for v in mm.fk(p, 0, 0, 0, 0.0, th_home)[:3, 3]) + r']$ m.')
+    hdr = ' & '.join(f'${c}$' for c in cols)
+    body = r' \\ '.join(f'${rows[i]}$ & ' + ' & '.join(f'{v:.4f}' for v in Jn[i]) for i in range(6))
+    both(r'\begin{center}\begin{tabular}{r|' + 'r' * 10 + r'}' + r' & ' + hdr + r' \\ \hline ' + body
+         + r'\end{tabular}\end{center}',
+         '| | ' + ' | '.join(f'${c}$' for c in cols) + ' |\n|' + '---|' * 11 + '\n'
+         + '\n'.join(f'| ${rows[i]}$ | ' + ' | '.join(f'{v:.4f}' for v in Jn[i]) + ' |' for i in range(6)))
+    both(r'Lectura rapida: la columna $\dot d$ es $[0,0,1,0,0,0]^T$ (la columna solo sube el efector); '
+         r'las ruedas y $\dot\phi$ no generan $v_z$ ni $\omega_x, \omega_y$; '
+         r'$\dot\phi$ mueve el efector tangencialmente alrededor del eje de la torreta '
+         r'($v = \omega_z \times r$) y lo hace girar ($\omega_z = 1$).')
+
+    with open(os.path.join(out, 'anexo_jacobiano_ext.tex'), 'w') as fo:
+        fo.write('\\documentclass{article}\n\\usepackage{amsmath,amssymb,breqn}\n'
+                 '\\usepackage[margin=1.5cm,landscape]{geometry}\n\\begin{document}\n\\small\n'
+                 + '\n\n'.join(tex) + '\n\\end{document}\n')
+    with open(os.path.join(out, 'anexo_jacobiano_ext.md'), 'w') as fo:
+        fo.write('\n\n'.join(md) + '\n')
+    print('Escrito:', os.path.join(out, 'anexo_jacobiano_ext.tex'), 'y .md')
+
+
 def main():
     t0 = time.time()
     s = build()
@@ -170,6 +273,7 @@ def main():
     with open(os.path.join(out, 'jacobiano_ext.md'), 'w') as f:
         f.write(md + '\n')
     print('Escrito:', os.path.join(out, 'jacobiano_ext.tex'), 'y .md')
+    write_annex(s, load_params(), out)
 
 
 if __name__ == '__main__':

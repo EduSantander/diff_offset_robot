@@ -31,6 +31,8 @@ setup(
             'nav2_eval = loggers.nav2_eval:main',
             'analyze_nav2 = loggers.analyze_nav2_results:main',
             'platform_orientation_controller = kinematics_controller.platform_orientation_controller:main',
+            'whole_body_controller = kinematics_controller.whole_body_controller:main',
+            'ee_goal = kinematics_controller.ee_goal_cli:main',
         ],
     },
 )

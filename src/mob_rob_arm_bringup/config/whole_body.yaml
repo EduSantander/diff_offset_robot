@@ -1,0 +1,33 @@
+# Parametros de whole_body_controller (control del efector en 6D con el jacobiano extendido).
+# Geometria del robot: kinematics_controller/config/mobile_manipulator.yaml
+whole_body_controller:
+  ros__parameters:
+    rate: 50.0
+    # Pesos de la pseudoinversa J_W^+: mas alto = ese motor "cuesta" mas y se mueve menos.
+    # Base alta -> el brazo hace casi todo; la base solo corrige si el objetivo queda lejos.
+    weight_base: 20.0
+    weight_column: 1.0
+    weight_arm: 1.0
+    # Ley proporcional (cinematica): v = kp_pos * e_p, w = kp_ori * e_o, saturadas
+    kp_pos: 1.0
+    kp_ori: 1.0
+    max_lin_speed: 0.15       # m/s del efector
+    max_ang_speed: 0.4        # rad/s del efector
+    damping: 0.02             # minimos cuadrados amortiguados (cerca de singularidades)
+    # Tarea secundaria en el espacio nulo: postura comoda del brazo y columna a media carrera
+    k_null: 0.2
+    arm_preferred: [0.0, -1.57, 1.57, -1.57, -1.57, 0.0]
+    # Limites de los motores (se escala todo el vector si alguno se pasa)
+    max_wheel_speed: 1.5      # rad/s  (~0.24 m/s de rueda)
+    max_phi_speed: 0.5        # rad/s torreta
+    max_column_speed: 0.08    # m/s columna
+    max_joint_speed: 0.6      # rad/s juntas del UR10
+    # Llegada
+    tol_pos: 0.01             # m
+    tol_ori_deg: 1.0
+    settle_time: 0.5          # s dentro de tolerancia
+    track_timeout: 90.0       # s
+    # Aproximacion con Nav2 (objetivo lejos)
+    use_nav: true
+    reach_near: 1.0           # m: si el objetivo esta a menos (en planta) de la base del UR10, sin Nav2
+    approach_dist: 0.75       # m: Nav2 deja el objetivo a esta distancia delante del UR10

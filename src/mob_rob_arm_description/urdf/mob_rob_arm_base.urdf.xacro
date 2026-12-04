@@ -231,6 +231,15 @@
       velocity="20" />
     <dynamics damping="${turret_damping}" friction="${turret_friction}" />
   </joint>
+  <!-- Proyeccion de la torreta en el suelo: gira con ella pero a z = 0. La usa slam_toolbox
+       como base_frame para que el suelo quede en z = 0 del mapa.
+       0.499115 = 0.27242 (top_base_joint) + 0.226695 (base_link sobre el suelo). -->
+  <link name="top_base_footprint" />
+  <joint name="top_base_footprint_joint" type="fixed">
+    <origin xyz="0 0 -0.499115" rpy="0 0 0" />
+    <parent link="top_base_link" />
+    <child link="top_base_footprint" />
+  </joint>
   <link
     name="column_link">
     <inertial>

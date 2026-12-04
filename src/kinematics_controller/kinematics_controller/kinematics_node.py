@@ -9,7 +9,7 @@ from geometry_msgs.msg import Twist, Quaternion
 from action_msgs.msg import GoalStatusArray
 from nav_msgs.msg import Odometry
 from sensor_msgs.msg import JointState
-from std_msgs.msg import Float64MultiArray
+from std_msgs.msg import Float64MultiArray, Bool
 from tf2_ros import TransformBroadcaster
 from geometry_msgs.msg import TransformStamped
 
@@ -25,6 +25,9 @@ class DiffOffsetKinematics(Node):
         self.R = self.declare_parameter('wheel_radius', 0.055).value
         self.d1 = self.declare_parameter('d1', 0.11225).value
         self.d2 = self.declare_parameter('d2', 0.36).value
+        # Altura de base_link sobre el suelo (eje de ruedas + radio). Con ella la TF odom->base_link
+        # pone el suelo en z = 0 (antes z = 0 era base_link y las alturas quedaban desplazadas).
+        self.base_height = self.declare_parameter('base_height', 0.226695).value
 
         # controller topics
         self.wheel_cmd_topic = self.declare_parameter(
@@ -134,6 +137,10 @@ class DiffOffsetKinematics(Node):
         self.create_subscription(GoalStatusArray, '/navigate_to_pose/_action/status',
                                  self.nav_status_cb, 10)
         self.create_subscription(JointState, "/joint_states", self.joint_states_cb, 10)
+        # Mientras el control con J_ext (whole_body_controller) esta activo, el manda las
+        # ruedas y la torreta: este nodo deja de publicar comandos (la odometria sigue).
+        self.wb_active = False
+        self.create_subscription(Bool, '/whole_body/active', self.wb_active_cb, 10)
 
         self.pub_wheels = self.create_publisher(Float64MultiArray,
                                                 self.wheel_cmd_topic, 10)
@@ -163,6 +170,12 @@ class DiffOffsetKinematics(Node):
     # ----------------------------------------------------------
     #                   CALLBACKS ROS
     # ----------------------------------------------------------
+    def wb_active_cb(self, msg):
+        if msg.data != self.wb_active:
+            self.get_logger().info('Control J_ext ' + ('activo: cedo ruedas y torreta.' if msg.data
+                                                       else 'terminado: control por teleop/Nav2.'))
+        self.wb_active = msg.data
+
     def nav_status_cb(self, msg):
         active = any(st.status in (1, 2, 3) for st in msg.status_list)
         if active and not self.nav_active:
@@ -403,7 +416,7 @@ class DiffOffsetKinematics(Node):
         # Traslacion (Posicion calculada)
         t.transform.translation.x = self.x
         t.transform.translation.y = self.y
-        t.transform.translation.z = 0.0
+        t.transform.translation.z = self.base_height
 
         # Rotacion (Cuaternion calculado)
         t.transform.rotation = q
@@ -464,8 +477,9 @@ class DiffOffsetKinematics(Node):
         omega_c, theta_p_dot_real, vx_real, vy_real = self.integrate_state(
             self.alphaL_dot_real, self.alphaR_dot_real, self.phi_dot_real, dt)
 
-        # 3. Publicar Comandos (estos si son los deseados/comandados)
-        self.publish_commands(alphaL_dot_cmd, alphaR_dot_cmd, phi_dot_cmd)
+        # 3. Publicar Comandos (estos si son los deseados/comandados), salvo que mande J_ext
+        if not self.wb_active:
+            self.publish_commands(alphaL_dot_cmd, alphaR_dot_cmd, phi_dot_cmd)
 
         # 4. Publicar Joint States (SOLO si no hay joint_state_broadcaster
         #    real publicando estos mismos joints -> ver comentario en __init__)

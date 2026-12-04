@@ -3,6 +3,7 @@
     wheel_radius: 0.15875
     d1: 0.21209
     d2: 0.4699
+    base_height: 0.226695          # base_link sobre el suelo: 0.067945 (eje de ruedas) + 0.15875 (radio)
     # --- kinematics_node ---
     cmd_frame: auto                # con goal: cmd_vel en frame de la torreta (Nav2 holonomico); sin goal: chasis (teleop como antes)
     teleop_cmd_topic: /cmd_vel_teleop
