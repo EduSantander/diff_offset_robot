@@ -24,6 +24,9 @@ J_ext lleva el efector a la pose final.
 u = [alphaL_dot, alphaR_dot, phi_dot, d_dot, q1_dot..q6_dot] (los 10 motores).
 Mientras actua publica /whole_body/active = true (kinematics_node y la torreta ceden el mando).
 Topicos: /ee_goal (PoseStamped, map)  /ee_goal/cancel (Empty)  /whole_body/status (String)
+         /whole_body/home (PoseStamped, map): lleva la TORRETA a esa pose (x, y, yaw) y el brazo a
+           su postura preferida (columna a media carrera); la usa el banco de pruebas como inicio fijo.
+         /whole_body/debug (Float64MultiArray): datos numericos del lazo, campos en DEBUG_FIELDS.
 """
 import math
 import numpy as np
@@ -42,6 +45,18 @@ from controller_manager_msgs.srv import SwitchController
 from tf2_ros import Buffer, TransformListener
 
 from kinematics_controller import mobile_manipulator_model as mm
+from rcl_interfaces.msg import SetParametersResult
+
+# Campos de /whole_body/debug (en este orden). Los usa el banco de pruebas (benchmark.py).
+DEBUG_FIELDS = (
+    ['t', 'state', 'phase', 'tau', 'T_end', 'beta', 'scale', 'blocked', 'replans',
+     'ep_x', 'ep_y', 'ep_z', 'eo_ang', 'eb_x', 'eb_y', 'eb_th']
+    + [f'u{i}' for i in range(10)]
+    + ['ee_x', 'ee_y', 'ee_z', 'ref_x', 'ref_y', 'ref_z', 'refb_x', 'refb_y', 'refb_th',
+       'x_P', 'y_P', 'th_p', 'th_c', 'd'] + [f'q{i}' for i in range(1, 7)]
+    + ['scan_min', 'manip', 'path_len', 'e_fin', 'a_fin'])
+PHASE_CODES = {'RECOGER': 1, 'TRASLADO': 2, 'APROXIMACION': 3, 'FINAL': 4}
+STATE_CODES = {'IDLE': 0, 'PLAN': 1, 'NAV': 2, 'SWITCH_IN': 3, 'TRACK': 4, 'HOLD': 5, 'SWITCH_OUT': 6}
 
 
 # ---------------------------------------------------------------------- utilidades
@@ -293,6 +308,7 @@ class WholeBodyController(Node):
         self.create_subscription(JointState, '/joint_states', self.js_cb, 20)
         self.create_subscription(LaserScan, '/scan', self.scan_cb, qos_profile_sensor_data)
         self.create_subscription(PoseStamped, '/ee_goal', self.goal_cb, 10)
+        self.create_subscription(PoseStamped, '/whole_body/home', self.home_cb, 10)
         self.create_subscription(Empty, '/ee_goal/cancel', lambda _: self.finish('CANCELADO'), 10)
         self.create_subscription(Twist, P('teleop_topic', '/cmd_vel_teleop').value, self.teleop_cb, 10)
         self.create_subscription(GoalStatusArray, '/navigate_to_pose/_action/status', self.nav_status_cb, 10)
@@ -302,6 +318,8 @@ class WholeBodyController(Node):
         self.pub_active = self.create_publisher(Bool, '/whole_body/active', 10)
         self.pub_status = self.create_publisher(String, '/whole_body/status', 10)
         self.pub_ref = self.create_publisher(PoseStamped, '/whole_body/ee_reference', 10)
+        self.pub_debug = self.create_publisher(Float64MultiArray, '/whole_body/debug', 50)
+        self.add_on_set_parameters_callback(self.on_params)
         self.nav = ActionClient(self, NavigateToPose, 'navigate_to_pose')
         self.planner = ActionClient(self, ComputePathToPose, 'compute_path_to_pose')
         self.switch_cli = self.create_client(SwitchController, cm + '/switch_controller')
@@ -310,6 +328,10 @@ class WholeBodyController(Node):
         self.vel_active = False       # arm_velocity_controller activo (vs. controladores de trayectoria)
         self.goal = None              # pose 4x4 objetivo del efector
         self.base_goal = None         # (x_P, y_P, theta_p) de aproximacion
+        self.base_override = None     # pose fija de la torreta (orden /whole_body/home)
+        self.replans = 0
+        self.goal_count = 0           # numero de ordenes recibidas (aparece en /whole_body/status)
+        self.last_manip = float('nan')
         self.ref = None
         self.tau = 0.0
         self.seq = 0                  # identifica la peticion vigente (Nav2 / planificador)
@@ -364,13 +386,45 @@ class WholeBodyController(Node):
         T = np.eye(4)
         T[:3, :3] = quat_to_R(msg.pose.orientation)
         T[:3, 3] = [msg.pose.position.x, msg.pose.position.y, msg.pose.position.z]
+        self.base_override = None
+        self.start_goal(st, T)
+
+    def home_cb(self, msg):
+        """Torreta a una pose fija y brazo a su postura preferida (inicio estandar del banco de pruebas)."""
+        if msg.header.frame_id not in ('', self.map_frame) or self.state in (self.SWITCH_IN, self.SWITCH_OUT):
+            self.get_logger().warn('/whole_body/home ignorado (frame incorrecto o cambiando controladores).')
+            return
+        st = self.read_state()
+        if st is None:
+            self.get_logger().error('Sin TF o joint_states todavia; home descartado.')
+            return
+        x, y, th = msg.pose.position.x, msg.pose.position.y, yaw_of(msg.pose.orientation)
+        self.base_override = np.array([x, y, th])
+        T = mm.fk(self.p, x, y, th, 0.5 * sum(self.d_lim), self.q_pref)
+        self.get_logger().info(f'Home: torreta a ({x:.2f}, {y:.2f}, {math.degrees(th):.0f} deg).')
+        self.start_goal(st, T, home=True)
+
+    def on_params(self, params):
+        for prm in params:
+            if prm.name == 'mode':
+                if prm.value not in ('whole_body', 'hybrid'):
+                    return SetParametersResult(successful=False, reason='mode: whole_body | hybrid')
+                if self.state not in (self.IDLE, self.HOLD):
+                    return SetParametersResult(successful=False, reason='solo en IDLE o HOLD')
+                self.mode = prm.value
+                self.get_logger().info(f'Modo cambiado a {self.mode}.')
+        return SetParametersResult(successful=True)
+
+    def start_goal(self, st, T, home=False):
         if self.state != self.IDLE:
             self.get_logger().info('Nuevo objetivo: se reemplaza el anterior.')
         self.goal, self.result = T, ''
         self.seq += 1
+        self.goal_count += 1
+        self.replans = 0
         self.cancel_nav()
         far = self.needs_base_approach(st)
-        if self.mode == 'hybrid':
+        if self.mode == 'hybrid' and not home:      # home siempre con cuerpo completo (inicio identico)
             if far and self.vel_active:          # soltar el brazo antes de que Nav2 mueva la base
                 self.publish_zero()
                 self.state = self.SWITCH_OUT
@@ -409,10 +463,15 @@ class WholeBodyController(Node):
         return np.array([x_P + xk * math.cos(th_p), y_P + xk * math.sin(th_p)])
 
     def needs_base_approach(self, st):
+        if self.base_override is not None:
+            b = self.base_override
+            return math.hypot(b[0] - st[1], b[1] - st[2]) > 0.03 or abs(wrap(b[2] - st[3])) > math.radians(2)
         return np.linalg.norm(self.goal[:2, 3] - self.ur_base_xy(st)) > self.reach_near
 
     def approach_pose(self, st):
         """Pose de la torreta desde la que el UR10 alcanza el objetivo con holgura."""
+        if self.base_override is not None:
+            return self.base_override.copy()
         t = self.goal[:2, 3]
         psi = math.atan2(t[1] - st[2], t[0] - st[1])            # mirar hacia el objetivo
         back = self.p['mount']['column_x'] + self.approach_dist
@@ -438,6 +497,8 @@ class WholeBodyController(Node):
         g.use_start = False
         if not replan:
             self.state = self.PLAN
+        else:
+            self.replans += 1
         self.replanning = replan
         seq = self.seq
         self.get_logger().info(f'{"Re" if replan else ""}planificando ruta de la torreta hasta '
@@ -663,6 +724,13 @@ class WholeBodyController(Node):
         # llegada (error respecto al objetivo final)
         e_fin = np.linalg.norm(self.goal[:3, 3] - T[:3, 3])
         a_fin = pose_angle(T[:3, :3], self.goal[:3, :3])
+        dbg = ([now.nanoseconds * 1e-9, STATE_CODES[self.state], PHASE_CODES.get(r.phase(self.tau), 0),
+                self.tau, r.T_end, beta, scale, float(blocked), self.replans],
+               e_p, [pose_angle(T[:3, :3], T_ref[:3, :3])], e_b, u, T[:3, 3], T_ref[:3, 3], b_ref,
+               [x_P, y_P, th_p, th_c, d], q,
+               [self.scan_min if math.isfinite(self.scan_min) else -1.0, self.last_manip,
+                getattr(r, 'L', 0.0), e_fin, a_fin])
+        self.pub_debug.publish(Float64MultiArray(data=[float(v) for part in dbg for v in part]))
         self.last_err = (e_fin, math.degrees(a_fin))
         self.phase_txt = r.phase(self.tau) + (' (pausa: obstaculo)' if blocked else '')
         if self.state == self.HOLD:
@@ -702,6 +770,8 @@ class WholeBodyController(Node):
         th_c, x_P, y_P, th_p, d, q = st
         J1 = mm.jacobian_ext(self.p, th_c, x_P, y_P, th_p, d, q)
         J2 = np.hstack([mm.build_M(self.p, th_c), np.zeros((3, 7))])
+        Ja6 = J1[:, 4:]                                 # columnas del UR10: manipulabilidad del brazo
+        self.last_manip = float(abs(np.linalg.det(Ja6)))
         I = np.eye(10)
         lim = np.r_[self.max_wheel, self.max_wheel, self.max_phi, self.max_column, [self.max_joint] * 6]
         free = np.ones(10, bool)
@@ -744,6 +814,7 @@ class WholeBodyController(Node):
                 ep, eb, eth, sc, tau, T = self.dbg
                 txt += (f' | seguimiento efector {ep * 1000:.0f} mm, base {eb * 1000:.0f} mm {eth:.1f} deg,'
                         f' escala {sc:.2f}, t_ref {tau:.1f}/{T:.1f} s')
+        txt += f' | objetivo #{self.goal_count}'
         if self.result:
             txt += f' | ultimo: {self.result}'
         self.pub_status.publish(String(data=txt))

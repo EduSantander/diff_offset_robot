@@ -1,3 +1,4 @@
+from glob import glob
 from setuptools import find_packages, setup
 
 package_name = 'kinematics_controller'
@@ -11,6 +12,7 @@ setup(
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
         ('share/' + package_name + '/config', ['config/mobile_manipulator.yaml']),
+        ('share/' + package_name + '/config/benchmark', glob('config/benchmark/*.yaml')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -33,6 +35,7 @@ setup(
             'platform_orientation_controller = kinematics_controller.platform_orientation_controller:main',
             'whole_body_controller = kinematics_controller.whole_body_controller:main',
             'ee_goal = kinematics_controller.ee_goal_cli:main',
+            'benchmark = kinematics_controller.benchmark:main',
         ],
     },
 )

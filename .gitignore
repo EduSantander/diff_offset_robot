@@ -22,3 +22,7 @@ src/mob_rob_arm_bringup/maps/**/*.data
 src/mob_rob_arm_bringup/maps/**/*.pgm
 src/mob_rob_arm_bringup/maps/**/*.yaml
 src/mob_rob_arm_bringup/maps/**/backup_*/
+
+# Banco de pruebas: se versionan meta.yaml, summary*.csv y las comparaciones; no las series ni las graficas
+benchmark_results/**/trials/
+benchmark_results/**/plots/

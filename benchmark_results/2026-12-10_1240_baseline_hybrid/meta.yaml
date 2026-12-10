@@ -1,0 +1,81 @@
+label: baseline_hybrid
+date: '2026-12-10T12:40:29'
+suite: almacen_v1
+suite_file: /home/edu/diff_offset_robot/install/kinematics_controller/share/kinematics_controller/config/benchmark/almacen_v1.yaml
+mode: hybrid
+repetitions: 3
+goals:
+- cerca_abajo
+- cerca_frente
+- cerca_lateral
+- pilares
+- este_alto
+- caja_frente
+- norte_bajo
+- pasillo
+- puerta
+git:
+  commit: 1ac919f
+  branch: main
+  subject: 'feat: whole-body control along Nav2 planned paths with task priority'
+  uncommitted_changes:
+  - M .gitignore
+  - ' M src/kinematics_controller/kinematics_controller/whole_body_controller.py'
+  - ' M src/kinematics_controller/setup.py'
+controller_params:
+  use_sim_time: true
+  mode: hybrid
+  rate: 50.0
+  weight_base: 20.0
+  weight_column: 1.0
+  weight_arm: 1.0
+  transit_weight_base: 1.0
+  transit_weight_column: 10.0
+  transit_weight_arm: 10.0
+  kp_pos: 2.0
+  kp_ori: 2.0
+  kp_base: 2.0
+  max_lin_speed: 0.15
+  max_ang_speed: 0.4
+  transit_speed: 0.2
+  transit_turn_speed: 0.3
+  damping: 0.02
+  k_null: 0.2
+  arm_preferred:
+  - 0.0
+  - -1.57
+  - 1.57
+  - -1.57
+  - -1.57
+  - 0.0
+  arm_stow:
+  - 0.0
+  - -1.57
+  - 0.0
+  - -1.57
+  - -1.57
+  - 0.0
+  column_stow: 0.0
+  max_wheel_speed: 1.5
+  max_phi_speed: 0.5
+  max_column_speed: 0.08
+  max_joint_speed: 0.6
+  error_slow: 0.08
+  error_stop: 0.25
+  tol_pos: 0.01
+  tol_ori_deg: 1.0
+  settle_time: 0.5
+  hold_on_arrival: true
+  stall_timeout: 30.0
+  reach_near: 1.0
+  approach_dist: 0.75
+  stop_radius: 0.62
+  self_radius: 0.55
+  replan_after: 4.0
+  map_frame: map
+  base_frame: base_link
+  turret_frame: top_base_link
+  arm_controller_manager: /arm_controller_manager
+  teleop_topic: /cmd_vel_teleop
+command: /home/edu/diff_offset_robot/install/kinematics_controller/lib/kinematics_controller/benchmark
+  --label baseline_hybrid --mode hybrid

@@ -1,0 +1,20 @@
+# Suite estandar del banco de pruebas, mundo "almacen".
+# NO modificar una suite ya usada: si cambian los objetivos, crear almacen_v2.yaml.
+# Asi los resultados de una misma version siempre son comparables entre etapas del proyecto.
+suite: almacen_v1
+world: almacen
+repetitions: 3            # cada objetivo se repite N veces (media y desviacion)
+home: [0.0, 0.0, 0.0]     # pose de la torreta (x, y, yaw en grados) antes de cada prueba
+settle_s: 2.0             # espera en casa antes de mandar el objetivo
+final_window_s: 1.0       # el error final se promedia en esta ventana tras llegar (HOLD)
+timeout_s: 240.0          # tiempo maximo por prueba
+goals:                    # pose del efector (ur10_tool0) en map: x y z (m), roll pitch yaw (grados)
+  - {name: cerca_abajo,    category: cerca, pose: [1.2,  0.2,  1.3, 180,  0,  0]}
+  - {name: cerca_frente,   category: cerca, pose: [1.0, -0.3,  1.6,   0, 90,  0]}
+  - {name: cerca_lateral,  category: cerca, pose: [0.9,  0.8,  1.4,   0, 90, 90]}
+  - {name: pilares,        category: lejos, pose: [4.0,  1.5,  1.2, 180,  0,  0]}
+  - {name: este_alto,      category: lejos, pose: [3.5, -1.5,  1.9, 180,  0,  0]}
+  - {name: caja_frente,    category: lejos, pose: [4.6,  0.0,  1.3,   0, 90,  0]}
+  - {name: norte_bajo,     category: lejos, pose: [-1.0, 4.2,  0.9, 180,  0,  0]}
+  - {name: pasillo,        category: dificil, pose: [-3.6, 1.45, 1.0, 180,  0,  0]}
+  - {name: puerta,         category: dificil, pose: [-3.2, -4.6, 1.1, 180,  0,  0]}
