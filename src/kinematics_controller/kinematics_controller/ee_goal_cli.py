@@ -79,9 +79,11 @@ def main():
             if txt and txt != last:
                 print(' ', txt)
                 last = txt
-            if txt and not txt.startswith('IDLE'):
+            if txt and not txt.startswith(('IDLE', 'HOLD')):
                 seen_busy = True
-            if seen_busy and txt.startswith('IDLE'):
+            if seen_busy and txt.startswith(('IDLE', 'HOLD')):
+                if txt.startswith('HOLD'):
+                    print('  (el robot mantiene la pose; se suelta con el teleop, otro objetivo o --cancel)')
                 break
     except KeyboardInterrupt:
         pass

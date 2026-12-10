@@ -88,7 +88,10 @@ def generate_launch_description():
     gazebo = ExecuteProcess(
         cmd=['gazebo', '--verbose', world_file,
              '-s', 'libgazebo_ros_init.so',
-             '-s', 'libgazebo_ros_factory.so'],
+             '-s', 'libgazebo_ros_factory.so',
+             # /clock a 100 Hz (ver config/gazebo_params.yaml). Con '-p' Gazebo lo confunde con
+             # su opcion de reproducir logs, por eso va en un archivo de parametros.
+             '--ros-args', '--params-file', os.path.join(pkg_share, 'config', 'gazebo_params.yaml')],
         output='screen'
     )
 

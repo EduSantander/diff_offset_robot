@@ -1,0 +1,6 @@
+# Parametros del nodo ROS de Gazebo (gazebo_ros_init).
+gazebo:
+  ros__parameters:
+    # /clock a 100 Hz (por defecto 10 Hz). Los nodos con use_sim_time no pueden ir mas rapido que
+    # el reloj de simulacion; con 10 Hz el control de cuerpo completo solo se ejecutaba a ~10 Hz.
+    publish_rate: 100.0

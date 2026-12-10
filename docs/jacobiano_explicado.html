@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jacobiano extendido mob_rob_arm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root {
+  --paper: #f7f9fb; --grid: #e3e9f0; --ink: #1c2530; --muted: #5b6878;
+  --blue: #1f63c6; --red: #c2362b; --base: #2f8f6a; --col: #b7791f; --arm: #1f63c6;
+  --card: #ffffff; --line: #cfd8e3;
+  --display: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --paper: #11161c; --grid: #1b232c; --ink: #e3e9ef; --muted: #9aa8b7;
+  --blue: #6ea8ff; --red: #ff7b6e; --base: #5fcf9f; --col: #e8b55a; --arm: #6ea8ff;
+  --card: #161d25; --line: #2a3540; color-scheme: dark } }
+body { margin: 0;
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink); font-family: var(--body); font-size: 16.5px; line-height: 1.65; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 40px 16px 80px; display: flex; flex-direction: column; gap: 28px; }
+header { display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-family: var(--mono); font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--display); font-size: clamp(30px, 5vw, 44px); line-height: 1.1; margin: 0; text-wrap: balance; }
+h1 em { font-style: normal; color: var(--blue); }
+.lead { font-size: 18.5px; max-width: 64ch; margin: 0; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 26px 28px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+h2 { font-family: var(--display); font-size: 23px; margin: 0; color: var(--red); display: flex; gap: 12px; align-items: baseline; }
+h2 .n { font-family: var(--mono); font-size: 14px; color: var(--muted); font-weight: 500; }
+h3 { font-family: var(--display); font-size: 17px; margin: 6px 0 0; }
+p { margin: 0; max-width: 68ch; }
+ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; max-width: 66ch; }
+.math { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+.note { border-left: 3px solid var(--blue); padding: 8px 14px; background: color-mix(in srgb, var(--blue) 7%, transparent); border-radius: 0 4px 4px 0; }
+figure { margin: 4px 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+figure .scroll { overflow-x: auto; }
+figcaption { font-size: 14px; color: var(--muted); max-width: 68ch; }
+svg text { font-family: var(--body); fill: var(--ink); }
+svg .mono { font-family: var(--mono); }
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; font-family: var(--mono); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 9px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 500; }
+td.z { color: var(--muted); opacity: .55; }
+td.hi { color: var(--red); font-weight: 500; }
+.matrix { display: grid; grid-template-columns: 44px repeat(10, minmax(30px, 1fr)); gap: 3px; font-family: var(--mono); font-size: 12px; min-width: 430px; }
+.matrix .h { color: var(--muted); text-align: center; padding: 2px 0; }
+.matrix .rh { color: var(--muted); text-align: right; padding-right: 6px; align-self: center; }
+.matrix .c { height: 30px; border-radius: 3px; border: 1px solid var(--line); }
+.matrix .c.b { background: var(--base); border-color: var(--base); }
+.matrix .c.k { background: var(--col); border-color: var(--col); }
+.matrix .c.a { background: var(--arm); border-color: var(--arm); }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 14px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+code { font-family: var(--mono); font-size: .9em; background: color-mix(in srgb, var(--ink) 7%, transparent); padding: 1px 5px; border-radius: 3px; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.step { border: 1px solid var(--line); border-radius: 5px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.step b { font-family: var(--display); }
+.step span { font-size: 14.5px; color: var(--muted); }
+@media (max-width: 560px) { section { padding: 20px 16px; } body { font-size: 16px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">mob_rob_arm · base diferencial + torreta + columna + UR10</div>
+  <h1>Cómo se <em>extiende</em> el jacobiano de un brazo a todo el robot</h1>
+  <p class="lead">Ya sabes sacar el jacobiano de un brazo. Aquí se explica, paso a paso y sin saltos, cómo se le "pega" la base móvil para obtener un solo jacobiano de 6×10 que relaciona los 10 motores del robot con el movimiento del efector.</p>
+</header>
+
+<section>
+  <h2><span class="n">01</span>La idea en una frase</h2>
+  <p>El jacobiano de un brazo responde a esta pregunta, junta por junta: <strong>"si muevo solo esta junta a 1 rad/s, ¿cómo se mueve el efector?"</strong>. Cada respuesta es una columna del jacobiano.</p>
+  <p>Extenderlo a todo el robot es hacerse <em>la misma pregunta</em> para los motores de la base: "si giro solo la rueda izquierda, ¿cómo se mueve el efector?", "y si giro solo la torreta?". Cada respuesta es una columna más. El brazo tiene 6 columnas, la columna prismática 1 y la base 3: en total 10.</p>
+  <div class="math">\[ \underbrace{\begin{bmatrix} v_x\\ v_y\\ v_z\\ \omega_x\\ \omega_y\\ \omega_z \end{bmatrix}}_{\text{movimiento del efector}} = \underbrace{J_{ext}}_{6\times 10} \underbrace{\begin{bmatrix} \dot\alpha_L & \dot\alpha_R & \dot\phi & \dot d & \dot q_1 & \cdots & \dot q_6 \end{bmatrix}^T}_{\text{los 10 motores}} \]</div>
+  <p>La única dificultad nueva es que las ruedas no mueven el efector "directamente" como una junta del brazo: lo mueven a través del chasis y la torreta. Eso se resuelve con un paso intermedio (la matriz <i>M</i> de la base, que ya tienes).</p>
+</section>
+
+<section>
+  <h2><span class="n">02</span>Lo que ya sabes: el jacobiano de un brazo</h2>
+  <p>Para una junta <strong>rotacional</strong> con eje \(z\) que pasa por el punto \(o\): todo lo que va después de la junta gira como un bloque. Un punto que gira alrededor de un eje se mueve perpendicular al radio, con rapidez "velocidad angular × distancia". Eso es el producto cruz:</p>
+  <div class="math">\[ J_i = \begin{bmatrix} z \times (p_E - o) \\ z \end{bmatrix} \qquad \leftarrow \text{arriba: cuánto se traslada el efector; abajo: cuánto gira} \]</div>
+  <p>Para una junta <strong>prismática</strong> con dirección \(z\): todo lo que va después se desliza en esa dirección y no gira:</p>
+  <div class="math">\[ J_i = \begin{bmatrix} z \\ 0 \end{bmatrix} \]</div>
+  <div class="note">Esto es todo lo que se necesita. El jacobiano extendido no usa ninguna fórmula nueva: solo aplica estas dos a más juntas, y una regla de la cadena para las ruedas.</div>
+</section>
+
+<section>
+  <h2><span class="n">03</span>El robot como una sola cadena</h2>
+  <p>Piensa en el robot entero como un brazo muy largo cuyo primer "eslabón" es el piso. Cada pieza va montada sobre la anterior:</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 820 170" width="100%" style="min-width:640px" role="img" aria-label="Cadena: ruedas, chasis, torreta, columna, UR10, efector">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker></defs>
+      <g font-size="14">
+        <rect x="6" y="40" width="110" height="64" rx="5" style="fill:none;stroke:var(--base);stroke-width:2"/>
+        <text x="61" y="66" text-anchor="middle" font-weight="600">Ruedas</text>
+        <text x="61" y="88" text-anchor="middle" class="mono" font-size="12.5">α̇L, α̇R</text>
+        <rect x="146" y="40" width="110" height="64" rx="5" style="fill:none;stroke:var(--base);stroke-width:2"/>
+        <text x="201" y="66" text-anchor="middle" font-weight="600">Chasis C</text>
+        <text x="201" y="88" text-anchor="middle" class="mono" font-size="12.5">θc</text>
+        <rect x="286" y="40" width="110" height="64" rx="5" style="fill:none;stroke:var(--base);stroke-width:2"/>
+        <text x="341" y="66" text-anchor="middle" font-weight="600">Torreta P</text>
+        <text x="341" y="88" text-anchor="middle" class="mono" font-size="12.5">φ → θp</text>
+        <rect x="426" y="40" width="110" height="64" rx="5" style="fill:none;stroke:var(--col);stroke-width:2"/>
+        <text x="481" y="66" text-anchor="middle" font-weight="600">Columna</text>
+        <text x="481" y="88" text-anchor="middle" class="mono" font-size="12.5">d</text>
+        <rect x="566" y="40" width="110" height="64" rx="5" style="fill:none;stroke:var(--arm);stroke-width:2"/>
+        <text x="621" y="66" text-anchor="middle" font-weight="600">UR10</text>
+        <text x="621" y="88" text-anchor="middle" class="mono" font-size="12.5">q1 … q6</text>
+        <rect x="706" y="40" width="108" height="64" rx="5" style="fill:none;stroke:var(--red);stroke-width:2"/>
+        <text x="760" y="66" text-anchor="middle" font-weight="600">Efector E</text>
+        <text x="760" y="88" text-anchor="middle" class="mono" font-size="12.5">tool0</text>
+        <g style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ar)">
+          <line x1="117" y1="72" x2="144" y2="72"/><line x1="257" y1="72" x2="284" y2="72"/><line x1="397" y1="72" x2="424" y2="72"/>
+          <line x1="537" y1="72" x2="564" y2="72"/><line x1="677" y1="72" x2="704" y2="72"/>
+        </g>
+        <path d="M 61 118 Q 201 160 341 118" style="fill:none;stroke:var(--base);stroke-width:1.5" marker-end="url(#ar)"/>
+        <text x="201" y="160" text-anchor="middle" font-size="13" style="fill:var(--base)">matriz M (no holonómica)</text>
+        <text x="411" y="28" text-anchor="middle" class="mono" font-size="12.5" style="fill:var(--muted)">T_WT(θp)</text>
+        <text x="551" y="28" text-anchor="middle" class="mono" font-size="12.5" style="fill:var(--muted)">T_T0(d)</text>
+        <text x="691" y="28" text-anchor="middle" class="mono" font-size="12.5" style="fill:var(--muted)">A1·…·A6</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>Verde: la base (3 motores). Ocre: la columna (1). Azul: el UR10 (6). Arriba, la matriz de transformación de cada tramo; abajo, la matriz M que traduce las ruedas y la torreta a "cómo se mueve P".</figcaption>
+  </figure>
+  <p>La posición del efector en el mundo es el producto de las transformaciones de cada tramo, igual que en un brazo con sus matrices DH:</p>
+  <div class="math">\[ T_{WE} = \underbrace{T_{WT}(x_P, y_P, \theta_p)}_{\text{dónde está la torreta}} \cdot \underbrace{T_{T0}(d)}_{\text{torreta}\to\text{base del UR10}} \cdot \underbrace{A_1 A_2 \cdots A_6}_{\text{tu tabla DH}} \]</div>
+  <ul>
+    <li>\(T_{WT}\): la torreta está en \((x_P, y_P)\), a la altura fija \(h_T\), girada \(\theta_p\) alrededor de z. Solo gira en el plano.</li>
+    <li>\(T_{T0}(d)\): la columna está a \(x_K = 0.3683\) m del eje de la torreta y sube \(d\). El UR10 va girado 180° (así viene en <code>ur_description</code>); por eso esa matriz tiene dos −1.</li>
+    <li>\(A_1 \cdots A_6\): exactamente tu tabla DH, sin desfases.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">04</span>El truco: la base vista desde el efector</h2>
+  <p>Al efector no le importa <em>cómo</em> se mueven las ruedas; solo le importa cómo se mueve la torreta, porque el brazo va montado encima de ella. Y la torreta, desde arriba, solo puede hacer tres cosas: desplazarse en x, desplazarse en y, y girar. Entonces podemos fingir que la base son <strong>tres juntas imaginarias</strong>:</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 520 330" width="100%" style="min-width:420px" role="img" aria-label="Vista superior: chasis, P, torreta, vector r y velocidad tangencial del efector">
+      <defs>
+        <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker>
+        <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--red)"/></marker>
+        <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker>
+      </defs>
+      <rect x="110" y="150" width="150" height="90" rx="8" style="fill:color-mix(in srgb, var(--base) 12%, transparent);stroke:var(--base);stroke-width:1.5"/>
+      <rect x="128" y="138" width="44" height="12" rx="3" style="fill:var(--base)"/>
+      <rect x="128" y="240" width="44" height="12" rx="3" style="fill:var(--base)"/>
+      <circle cx="150" cy="195" r="4" style="fill:var(--base)"/>
+      <text x="138" y="222" font-size="13" style="fill:var(--base)">C</text>
+      <line x1="150" y1="195" x2="210" y2="195" style="stroke:var(--base);stroke-dasharray:4 3"/>
+      <text x="170" y="188" font-size="12.5" style="fill:var(--base)" class="mono">d1</text>
+      <circle cx="210" cy="195" r="78" style="fill:none;stroke:var(--muted);stroke-dasharray:5 4"/>
+      <circle cx="210" cy="195" r="5" style="fill:var(--ink)"/>
+      <text x="190" y="214" font-size="14" font-weight="600">P</text>
+      <line x1="210" y1="195" x2="292" y2="148" style="stroke:var(--muted);stroke-width:1.2" marker-end="url(#ag)"/>
+      <text x="296" y="146" font-size="12.5" style="fill:var(--muted)">x torreta</text>
+      <path d="M 250 195 A 40 40 0 0 0 245 175" style="fill:none;stroke:var(--muted)"/>
+      <text x="254" y="186" font-size="12.5" style="fill:var(--muted)" class="mono">θp</text>
+      <rect x="248" y="166" width="16" height="16" rx="2" style="fill:var(--col)"/>
+      <text x="230" y="160" font-size="12.5" style="fill:var(--col)">columna</text>
+      <circle cx="390" cy="95" r="6" style="fill:var(--red)"/>
+      <text x="400" y="90" font-size="14" font-weight="600" style="fill:var(--red)">E</text>
+      <line x1="210" y1="195" x2="384" y2="98" style="stroke:var(--blue);stroke-width:2" marker-end="url(#ab)"/>
+      <text x="300" y="133" font-size="15" style="fill:var(--blue)" class="mono">r</text>
+      <line x1="390" y1="95" x2="430" y2="167" style="stroke:var(--red);stroke-width:2.2" marker-end="url(#ar2)"/>
+      <text x="436" y="178" font-size="13" style="fill:var(--red)">v = θ̇p × r</text>
+      <path d="M 352 120 L 362 138 L 344 148" style="fill:none;stroke:var(--muted)"/>
+      <line x1="30" y1="300" x2="90" y2="300" style="stroke:var(--muted)" marker-end="url(#ag)"/>
+      <line x1="30" y1="300" x2="30" y2="240" style="stroke:var(--muted)" marker-end="url(#ag)"/>
+      <text x="94" y="304" font-size="12.5" style="fill:var(--muted)">x mundo</text>
+      <text x="36" y="244" font-size="12.5" style="fill:var(--muted)">y</text>
+    </svg>
+    </div>
+    <figcaption>Vista desde arriba (el brazo, que sube en z, se ve como su proyección E). El chasis va en verde con su punto C entre las ruedas; P está \(d_1\) por delante. Si solo gira la torreta, el efector se mueve perpendicular a \(r\), como la punta de un compás.</figcaption>
+  </figure>
+  <p>Aplicando las fórmulas de la sección 02 a esas tres juntas imaginarias:</p>
+  <div class="math">\[ \underbrace{\begin{bmatrix}1\\0\\0\\0\\0\\0\end{bmatrix}}_{x_P:\ \text{prismática en x}} \quad \underbrace{\begin{bmatrix}0\\1\\0\\0\\0\\0\end{bmatrix}}_{y_P:\ \text{prismática en y}} \quad \underbrace{\begin{bmatrix}-r_y\\ r_x\\0\\0\\0\\1\end{bmatrix}}_{\theta_p:\ \text{rotacional en z por P}} \;\;\Longrightarrow\;\; J_P = \begin{bmatrix} 1 & 0 & -r_y\\ 0 & 1 & r_x\\ 0&0&0\\0&0&0\\0&0&0\\0&0&1 \end{bmatrix} \]</div>
+  <p>La tercera columna es el producto cruz \(\hat z \times r = (-r_y,\ r_x,\ 0)\): el "brazo de palanca". Cuanto más lejos esté el efector del eje de la torreta, más rápido se mueve cuando la torreta gira. Los tres ceros en v_z, ω_x, ω_y dicen que la base nunca sube el efector ni lo inclina.</p>
+  <div class="note">\(r = p_E - p_P\) es simplemente el vector (en el piso) desde el eje de la torreta hasta el efector. Sale de la cinemática directa de la sección 03.</div>
+</section>
+
+<section>
+  <h2><span class="n">05</span>Pero no mandamos x, y, θp: mandamos ruedas</h2>
+  <p>Las juntas imaginarias no existen; lo que sí existe son los motores \(\dot\alpha_L, \dot\alpha_R, \dot\phi\). La matriz <i>M</i> de tus apuntes es justo el "traductor" entre las dos cosas:</p>
+  <div class="math">\[ \begin{bmatrix}\dot x_P\\ \dot y_P\\ \dot\theta_p\end{bmatrix} = M(\theta_c) \begin{bmatrix}\dot\alpha_L\\ \dot\alpha_R\\ \dot\phi\end{bmatrix}, \qquad M = \begin{bmatrix} \tfrac{R}{2}c_c + \tfrac{R d_1}{d_2}s_c & \tfrac{R}{2}c_c - \tfrac{R d_1}{d_2}s_c & 0\\[2pt] \tfrac{R}{2}s_c - \tfrac{R d_1}{d_2}c_c & \tfrac{R}{2}s_c + \tfrac{R d_1}{d_2}c_c & 0\\[2pt] -\tfrac{R}{d_2} & \tfrac{R}{d_2} & 1 \end{bmatrix} \]</div>
+  <p>Entonces el movimiento del efector debido a la base se calcula en dos pasos, uno detrás de otro (eso es la <strong>regla de la cadena</strong>):</p>
+  <div class="steps">
+    <div class="step"><b>1. Ruedas → torreta</b><span>\(M\) dice cuánto se mueven \(x_P, y_P, \theta_p\) con cada motor.</span></div>
+    <div class="step"><b>2. Torreta → efector</b><span>\(J_P\) dice cuánto se mueve el efector con cada una de esas tres cosas.</span></div>
+    <div class="step"><b>Juntos</b><span>\(J_P \cdot M\): cuánto se mueve el efector con cada motor de la base. Es una matriz de 6×3.</span></div>
+  </div>
+  <div class="math">\[ \text{efecto de la base} = J_P\, M(\theta_c) \begin{bmatrix}\dot\alpha_L\\ \dot\alpha_R\\ \dot\phi\end{bmatrix} \]</div>
+  <div class="note"><strong>La restricción no holonómica va dentro de M.</strong> El chasis no puede moverse de lado, pero P sí puede ir en cualquier dirección porque está desplazado \(d_1\) (por eso M es invertible). No hay que hacer nada especial con el jacobiano: M ya lo resuelve.</div>
+  <p>Repaso de dónde sale M (son tus apuntes, con un signo corregido):</p>
+  <ul>
+    <li>Chasis tipo uniciclo: avance \(v = R(\dot\alpha_R+\dot\alpha_L)/2\), giro \(\omega_c = R(\dot\alpha_R-\dot\alpha_L)/d_2\).</li>
+    <li>P está \(d_1\) por delante: \(\dot x_P = v\cos\theta_c - d_1\omega_c\sin\theta_c\), \(\dot y_P = v\sin\theta_c + d_1\omega_c\cos\theta_c\). Agrupando por \(\dot\alpha_L, \dot\alpha_R\) salen las dos primeras filas.</li>
+    <li>La torreta gira con el chasis más su propio motor: \(\dot\theta_p = \omega_c + \dot\phi\). Esa es la tercera fila, con <strong>+1</strong> (en los apuntes estaba −1).</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">06</span>La columna y el brazo</h2>
+  <h3>Columna (1 columna del jacobiano)</h3>
+  <p>Es prismática y siempre apunta hacia arriba en el mundo (la torreta solo gira alrededor de z, así que nunca la inclina). Por la fórmula de la sección 02:</p>
+  <div class="math">\[ J_d = \begin{bmatrix}0 & 0 & 1 & 0 & 0 & 0\end{bmatrix}^T \]</div>
+  <h3>UR10 (6 columnas)</h3>
+  <p>Es el jacobiano de brazo que ya sabes calcular, con tu tabla DH. La única diferencia es que la base del UR10 no está quieta en el mundo: está girada \(\theta_p + 180°\). Se hace en dos pasos:</p>
+  <ol>
+    <li>Calcular el jacobiano del UR10 como siempre, <strong>en el frame de su propia base</strong> (frame 0): \({}^{0}J_{UR10}(q)\). Así no depende de la base móvil y es el jacobiano "de libro".</li>
+    <li>Girarlo al mundo. Las dos mitades (velocidad lineal y angular) son vectores, y un vector se pasa de un frame a otro multiplicándolo por la matriz de rotación:</li>
+  </ol>
+  <div class="math">\[ J_{brazo} = \begin{bmatrix} R_{W0} & 0 \\ 0 & R_{W0}\end{bmatrix} {}^{0}J_{UR10}(q), \qquad R_{W0} = R_z(\theta_p + \pi) = \begin{bmatrix} -c_p & s_p & 0\\ -s_p & -c_p & 0\\ 0&0&1\end{bmatrix} \]</div>
+  <p>Un detalle útil para revisar: las juntas 2, 3 y 4 del UR10 tienen ejes paralelos (en tu tabla, \(\alpha_2=\alpha_3=0\)). Por eso aparecen sumas de ángulos como \(c_{23} = \cos(q_2+q_3)\) y \(s_{234} = \sin(q_2+q_3+q_4)\), y por eso esas tres juntas tienen la misma parte angular.</p>
+</section>
+
+<section>
+  <h2><span class="n">07</span>Todo junto: el jacobiano extendido</h2>
+  <p>Se ponen las columnas una al lado de la otra, en el mismo orden que los motores:</p>
+  <div class="math">\[ J_{ext} = \Big[\; \underbrace{J_P\, M(\theta_c)}_{\text{base: }6\times 3} \;\Big|\; \underbrace{J_d}_{\text{columna: }6\times 1} \;\Big|\; \underbrace{\bar R_{W0}\;{}^{0}J_{UR10}(q)}_{\text{brazo: }6\times 6} \;\Big] \quad (6\times 10) \]</div>
+  <figure>
+    <div class="scroll"><div class="matrix" id="mat" aria-label="Patrón de elementos no nulos de J_ext"></div></div>
+    <div class="legend"><span><i style="background:var(--base)"></i>base (J_P·M)</span><span><i style="background:var(--col)"></i>columna (J_d)</span><span><i style="background:var(--arm)"></i>brazo (R̄·⁰J_UR10)</span><span><i style="border:1px solid var(--line)"></i>siempre cero</span></div>
+    <figcaption>Qué elementos de \(J_{ext}\) pueden ser distintos de cero: 37 de 60. Cada vacío tiene explicación física: la base no sube ni inclina el efector; la columna solo lo sube; \(q_1\) gira alrededor de un eje vertical; \(q_2, q_3, q_4\) tienen ejes horizontales (no producen \(\omega_z\)); y \(q_6\) gira el efector sobre su propio eje, sin trasladarlo.</figcaption>
+  </figure>
+  <p>Escrito así, en bloques, el jacobiano se entiende de un vistazo. Desarrollado elemento por elemento (en el anexo generado con sympy) ocupa unas 3 páginas: el término más largo es de las ruedas, porque mezcla M con el brazo de palanca \(r\).</p>
+</section>
+
+<section>
+  <h2><span class="n">08</span>Ejemplo con números: el robot en home</h2>
+  <p>Chasis y torreta mirando a +x, columna abajo (\(d=0\)), brazo vertical (\(q = [0, -\pi/2, 0, -\pi/2, 0, 0]\)). El efector queda en \(p_E = (0.368,\ 0.256,\ 2.841)\) m.</p>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>α̇L</th><th>α̇R</th><th>φ̇</th><th>ḋ</th><th>q̇1</th><th>q̇2</th><th>q̇3</th><th>q̇4</th><th>q̇5</th><th>q̇6</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table></div>
+  <p>Cómo leerla (cada columna = "muevo solo ese motor a 1 rad/s o 1 m/s"):</p>
+  <ul>
+    <li><strong>ḋ</strong>: \([0,0,1,0,0,0]\). Subir la columna solo sube el efector.</li>
+    <li><strong>q̇2</strong>: \(v_x = 1.300\). Con el brazo vertical, el hombro mueve la punta con un brazo de palanca de \(a_1 + a_2 + d_4 = 0.612 + 0.572 + 0.116 = 1.30\) m.</li>
+    <li><strong>φ̇</strong>: \((v_x, v_y) = (-0.256,\ 0.368)\), perpendicular a \(r = (0.368,\ 0.256)\). Es la punta de compás de la sección 04, y \(\omega_z = 1\).</li>
+    <li><strong>Ruedas</strong>: \(\omega_z = \mp 0.338 = \mp R/d_2\); nunca \(v_z, \omega_x, \omega_y\).</li>
+    <li><strong>q̇6</strong>: solo \(\omega_y = 1\): el efector gira sobre su eje sin moverse.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">09</span>Cómo sabemos que está bien</h2>
+  <p>El jacobiano se calculó y se comprobó de tres formas independientes (script <code>check_jacobian.py</code>, 200 configuraciones al azar):</p>
+  <div class="steps">
+    <div class="step"><b>sympy vs numpy</b><span>Dos implementaciones distintas: una deriva la posición, la otra usa productos cruz. Diferencia: 1.6·10⁻¹⁵.</span></div>
+    <div class="step"><b>Movimiento real</b><span>Se aplican velocidades a las ruedas, torreta, columna y brazo durante un instante muy corto y se mide cuánto se movió el efector. Coincide con \(J_{ext}\,u\): error 1.5·10⁻⁹.</span></div>
+    <div class="step"><b>URDF (KDL)</b><span>La librería KDL lee la URDF del robot y calcula su propio jacobiano. Coincide: error 6·10⁻¹⁰. Confirma tabla DH, montaje y giro de 180°.</span></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">10</span>Para qué sirve: usarlo al revés</h2>
+  <p>Hasta aquí, el jacobiano va de motores a efector. Para controlar se usa al revés: "quiero que el efector se mueva así, ¿qué velocidad le doy a cada motor?".</p>
+  <p>Como \(J_{ext}\) es de 6×10 (más motores que direcciones de movimiento), no tiene inversa normal: hay infinitas combinaciones de motores que logran lo mismo. Eso se llama <strong>redundancia</strong> y se resuelve con la pseudoinversa, que elige la combinación "más económica" según unos pesos \(W\):</p>
+  <div class="math">\[ u = J_W^{+}\big(\dot x_d + K\,e\big), \qquad J_W^{+} = W^{-1}J^T\left(J\,W^{-1}J^T\right)^{-1} \]</div>
+  <ul>
+    <li>\(e\) es el error entre dónde está el efector y dónde lo queremos (posición y orientación); \(K\) es una ganancia proporcional (control cinemático, sin integral ni derivada).</li>
+    <li>Si a la base le pones un peso \(W\) grande, "le sale caro" moverse y el brazo hace casi todo el trabajo. Así se consigue el orden que quieres: primero llega la base (Nav2), luego trabaja el brazo, y la base solo corrige unos centímetros si hace falta.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">11</span>Símbolos</h2>
+  <div class="tbl"><table>
+    <tbody>
+      <tr><th>θc, θp</th><td style="text-align:left">orientación del chasis y de la torreta en el mundo (θp = θc + φ)</td></tr>
+      <tr><th>x_P, y_P</th><td style="text-align:left">posición del eje de la torreta P en el piso</td></tr>
+      <tr><th>R, d1, d2</th><td style="text-align:left">radio de rueda 0.15875 m, distancia eje de ruedas→P 0.21209 m, separación entre ruedas 0.4699 m</td></tr>
+      <tr><th>x_K, h_T</th><td style="text-align:left">columna a 0.3683 m del eje de la torreta; torreta a 0.499 m del suelo</td></tr>
+      <tr><th>d</th><td style="text-align:left">recorrido de la columna, 0 a 0.321 m</td></tr>
+      <tr><th>q1 … q6</th><td style="text-align:left">ángulos del UR10, los mismos de /joint_states</td></tr>
+      <tr><th>d0, a1, a2, d3, d4, d5</th><td style="text-align:left">parámetros DH del UR10: 0.1273, 0.612, 0.5723, 0.163941, 0.1157, 0.0922 m</td></tr>
+      <tr><th>c_23, s_234, c_p</th><td style="text-align:left">cos(q2+q3), sin(q2+q3+q4), cos θp</td></tr>
+      <tr><th>r = (r_x, r_y)</th><td style="text-align:left">vector en el piso desde P hasta el efector</td></tr>
+    </tbody>
+  </table></div>
+</section>
+</div>
+
+<script>
+window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+(function () {
+  var nz = [
+    [1,1,1,0,1,1,1,1,1,0],[1,1,1,0,1,1,1,1,1,0],[0,0,0,1,0,1,1,1,1,0],
+    [0,0,0,0,0,1,1,1,1,1],[0,0,0,0,0,1,1,1,1,1],[1,1,1,0,1,0,0,0,1,1]];
+  var cols = ['α̇L','α̇R','φ̇','ḋ','q̇1','q̇2','q̇3','q̇4','q̇5','q̇6'];
+  var rows = ['vx','vy','vz','ωx','ωy','ωz'];
+  var m = document.getElementById('mat'), html = '<div></div>';
+  cols.forEach(function (c) { html += '<div class="h">' + c + '</div>'; });
+  rows.forEach(function (r, i) {
+    html += '<div class="rh">' + r + '</div>';
+    nz[i].forEach(function (v, j) {
+      var k = j < 3 ? 'b' : (j === 3 ? 'k' : 'a');
+      html += '<div class="c' + (v ? ' ' + k : '') + '" title="J(' + (i + 1) + ',' + (j + 1) + ')"></div>';
+    });
+  });
+  m.innerHTML = html;
+  var J = [
+    [0.1659,-0.0072,-0.2561,0,-0.2561,1.3000,0.6880,0.1157,-0.0922,0],
+    [-0.1961,0.1961,0.3683,0,0,0,0,0,0,0],
+    [0,0,0,1,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,1,1,1,0,1],
+    [-0.3378,0.3378,1,0,1,0,0,0,1,0]];
+  var hi = {'0,5':1,'2,3':1,'0,2':1,'1,2':1,'5,2':1};
+  var tb = '';
+  J.forEach(function (row, i) {
+    tb += '<tr><th>' + rows[i] + '</th>';
+    row.forEach(function (v, j) {
+      var cls = v === 0 ? 'z' : (hi[i + ',' + j] ? 'hi' : '');
+      tb += '<td class="' + cls + '">' + (v === 0 ? '0' : v.toFixed(3)) + '</td>';
+    });
+    tb += '</tr>';
+  });
+  document.getElementById('tb').innerHTML = tb;
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</body>
+</html>
