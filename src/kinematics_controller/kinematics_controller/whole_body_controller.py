@@ -10,11 +10,13 @@ Modo 'whole_body' (por defecto): TODO el movimiento lo ejecuta el control con J_
        RECOGER       el brazo va a una postura plegada (dentro de la huella), base quieta
        TRASLADO      el efector viaja "montado" en la torreta a lo largo de la ruta
        APROXIMACION  al final del traslado se mezcla suavemente hacia la pose objetivo
-  3. Ley de control (cinematica, con prioridad de tareas):
-       u = J_W^+ (xdot_d + K e) + (I - J_W^+ J) u_0
-     tarea 1: el efector sigue la trayectoria (xdot_d prealimentacion, K e correccion);
-     tarea 2 (espacio nulo, u_0): la base sigue la ruta (via M^-1) y el brazo una postura.
-     Los pesos W cambian con el tramo: en el traslado la base es "barata"; al final, el brazo.
+  3. Ley de control (cinematica, con prioridad de tareas; ver solve()):
+       u = J1^+ x1 + (J2 N1)^+ (x2 - J2 J1^+ x1) + N12 u0
+     tarea 1 (x1, 6): el efector sigue la trayectoria (prealimentacion + kp * error), J1 = J_ext;
+     tarea 2 (x2, 3): la torreta sigue la ruta de Nav2, J2 = [M | 0], solo en el espacio nulo N1;
+     tarea 3 (u0, 10): postura del brazo y de la columna, en el espacio nulo de 1 y 2 (N12).
+     J^+ = W^-1 J^T (J W^-1 J^T + lambda^2 I)^-1: pseudoinversa ponderada y amortiguada.
+     Los pesos W cambian con el tramo (beta): en el traslado la base es "barata"; al final, el brazo.
   4. Seguridad: si el laser ve algo dentro de la huella la referencia se pausa; si sigue
      bloqueado se pide una ruta nueva.
 

@@ -15,7 +15,8 @@ whole_body_controller:
     transit_weight_base: 1.0
     transit_weight_column: 10.0
     transit_weight_arm: 10.0
-    # Ley de control: u = J_W^+ (xdot_d + K e) + (I - J_W^+ J) u_0
+    # Ley de control (prioridad de tareas): u = J1^+ x1 + (J2 N1)^+ (x2 - J2 J1^+ x1) + N12 u0
+    # x1 = v_ff + kp * error del efector; x2 = v_ff + kp_base * error de la torreta
     kp_pos: 2.0
     kp_ori: 2.0
     kp_base: 2.0              # tarea secundaria: torreta sobre la ruta de Nav2
